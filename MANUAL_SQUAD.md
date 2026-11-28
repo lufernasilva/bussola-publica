@@ -25,7 +25,7 @@ Para permitir trabalho paralelo sem sobreposição de arquivos, cada integrante 
 | Papel | Integrante | Entregas & Responsabilidades |
 | :--- | :--- | :--- |
 | **Integrante 1 — Tech Lead / Governança** | **Luiz Fernando** | • Setup da Fase 0 (Supabase, OpenAI restrita, repositório e proteção da `main`).<br>• Revisão e aprovação de Pull Requests.<br>• Suporte em Git/arquitetura e consolidação final (`README.md` + validação read-only). |
-| **Integrantes 2 e 3 — Engenharia de Dados (ETL & DW)** | **João Marcelo** *(Integrante 2)*<br>**Robson** *(Integrante 3)* | • **Etapa 1:** Extração da API da Câmara (`/proposicoes`, `/deputados`, `/partidos`, `/votacoes`, `/despesas`), paginação, *rate limit* e padronização *(primeira entrega do João Marcelo mergeada na `main` via PR; Robson na sequência da frente)*.<br>• **Etapa 2:** Expansão do DDL (`dim_tempo`, `fato_votacoes`, `fato_despesas`), carga idempotente (`UPSERT`) e criação do usuário somente leitura (`bussola_reader`). |
+| **Integrantes 2 e 3 — Engenharia de Dados (ETL & DW)** | **João Marcelo** *(Integrante 2)*<br>**Robson** *(Integrante 3)* | • **Etapa 1:** Extração da API da Câmara (`/proposicoes`, `/deputados`, `/partidos`, `/votacoes`, `/despesas`), paginação, *rate limit* e padronização (`notebooks/` e `src/etl_camara.py`).<br>• **Etapa 2:** Expansão do DDL (`sql/01_etapa2_supabase.sql` — `dim_tempo`, `fato_votacoes`, `fato_despesas`), carga idempotente com `UPSERT` a partir de `data/silver/` (`src/carga_supabase.py`), orquestrador `main.py` e usuário somente leitura (`bussola_reader` criado). |
 | **Integrantes 4 e 5 — IA & FinOps** | *Integrante 4*<br>*Integrante 5* | • **Etapa 3:** Geração de embeddings (`text-embedding-3-small`) para 100% das proposições.<br>• Classificação temática por similaridade vetorial e acionamento seletivo do `gpt-4o-mini` **apenas** para temas críticos (`Tributário e Fiscal`, `Tecnologia e Inteligência Artificial`, `Saúde Pública`).<br>• Registro de tokens e custo estimado por execução. |
 | **Integrante 6 — Automação & Alertas** | *Integrante 6* | • **Etapa 4:** Configuração da instância n8n do squad, importação/ajuste do workflow e integração com bot do Telegram.<br>• Validação de idempotência (`notificado_telegram = FALSE` → `TRUE`) e apoio na carga histórica da **Etapa 5**. |
 
@@ -47,6 +47,7 @@ Para permitir trabalho paralelo sem sobreposição de arquivos, cada integrante 
    # Linux / macOS:
    source .venv/bin/activate
    ```
+   *(Dica no PowerShell: caso o ambiente tenha sido criado como `venv` em vez de `.venv`, use `venv\Scripts\activate` ou habilite scripts do usuário com `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`.)*
 
 3. **Instale as dependências:**
    ```bash
@@ -55,7 +56,7 @@ Para permitir trabalho paralelo sem sobreposição de arquivos, cada integrante 
 
 4. **Configure suas variáveis de ambiente:**
    * Copie `.env.example` e renomeie a cópia para `.env`.
-   * Cole os valores reais enviados pelo Tech Lead no canal privado do squad.
+   * Cole os valores reais enviados pelo Tech Lead no canal privado do squad (a conexão de escrita/administração do pipeline vai no `.env`; o usuário `bussola_reader` é somente leitura e só precisa entrar no `.env` se houver teste específico de leitura via script).
    * **Regra de ouro:** nunca remova `.env` do `.gitignore` e nunca cole chaves reais dentro do `.env.example`.
 
 ---
@@ -108,8 +109,8 @@ A chave `bussola-publica-squad` da OpenAI possui restrição de escopo (`embeddi
 | Etapa | Período | Responsáveis | Entregáveis Principais | Critério de Aceite |
 | :--- | :--- | :--- | :--- | :--- |
 | **Fase 0 — Setup & Destrave** | Dias 0–1 | Integrante 1 | Supabase inicializado (`00_fase0_init.sql`), chave OpenAI restrita, repositório protegido e manuais no ar. | ✅ **Concluída.** Todos os integrantes clonando e rodando local. |
-| **Etapa 1 — Extração & Padronização** | Dias 2–4 | **João Marcelo** e **Robson** | Scripts/notebooks para coletar proposições, deputados, partidos, votações e despesas da API da Câmara (`src/etl_camara.py` e `notebooks/`). | 🔄 **Em andamento.** Entrega inicial mergeada; paginação, tratamento de erros HTTP e padronização consolidados. |
-| **Etapa 2 — Modelagem DW & Read-Only** | Dias 4–7 | **João Marcelo** e **Robson** | Scripts SQL em `sql/` (`dim_tempo`, `fato_votacoes`, `fato_despesas`), carga `UPSERT` e role `bussola_reader`. | Reexecução sem duplicar registros no Supabase e role read-only validada. |
+| **Etapa 1 — Extração & Padronização** | Dias 2–4 | **João Marcelo** e **Robson** | Scripts/notebooks para coletar proposições, deputados, partidos, votações e despesas da API da Câmara (`src/etl_camara.py` e `notebooks/`). | ✅ **Concluída e mergeada.** Extração e padronização integradas ao pipeline (`main.py`). |
+| **Etapa 2 — Modelagem DW & Read-Only** | Dias 4–7 | **João Marcelo** e **Robson** | Scripts SQL em `sql/01_etapa2_supabase.sql` (`dim_tempo`, `fato_votacoes`, `fato_despesas`), carga `UPSERT` (`src/carga_supabase.py`), `main.py` e role `bussola_reader`. | ✅ **Concluída e populada.** PR mergeada, banco populado e usuário `bussola_reader` criado. |
 | **Etapa 3 — Camada de IA & FinOps** | Dias 7–10 | Integrantes 4 e 5 | Pipeline de embeddings (`text-embedding-3-small`) + resumo seletivo (`gpt-4o-mini`) + colunas de controle no banco. | 100% classificados por embedding, resumos só nos críticos e custo logado. |
 | **Etapa 4 — Orquestração & Alertas** | Dias 10–12 | Integrante 6 | Workflow n8n exportado em `n8n/`, bot Telegram ativo e controle `notificado_telegram`. | Alerta entregue no Telegram sem disparos duplicados ao rodar 2x. |
 | **Etapa 5 — Carga Histórica & Entrega** | Dias 12–14 | Todo o Squad (Coord. Int. 1 e 6) | Carga histórica de 30+ dias, agendamento ativo no n8n e atualização final do `README.md`. | Pipeline rodando ponta a ponta, métricas FinOps publicadas e banco read-only conferido. |
