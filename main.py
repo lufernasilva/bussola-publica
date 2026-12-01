@@ -7,6 +7,7 @@ PASTA_RAIZ = Path(__file__).resolve().parent
 ETAPAS = [
     ("Etapa 1 — Extração (API da Câmara)", PASTA_RAIZ / "src" / "etl_camara.py"),
     ("Etapa 2 — Carga no Supabase",        PASTA_RAIZ / "src" / "carga_supabase.py"),
+    ("Etapa 3 — Classificação e resumo com IA", PASTA_RAIZ / "src" / "ia_classificacao.py"),
 ]
 
 for nome, script in ETAPAS:
