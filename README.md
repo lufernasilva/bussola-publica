@@ -143,7 +143,7 @@ python src/ia_classificacao.py
 4. **Carga Incremental (`UPSERT`)**: Uso de `ON CONFLICT` no PostgreSQL (a partir dos dados em `data/silver/`) preservando flags de notificação já enviadas.
 
 ### 💬 Prompt Utilizado no Resumo Executivo (`gpt-4o-mini`)
-> *"Você é um analista legislativo sênior. Resuma a proposição legislativa abaixo em exatamente 3 linhas curtas, em linguagem clara e objetiva para um tomador de decisão executivo, destacando o objetivo principal e o possível impacto prático."*
+> *"Você é um analista legislativo sênior. Resuma a proposição legislativa abaixo em exatamente 3 linhas curtas, em linguagem clara e objetiva para um tomador de decisão executivo, destacando o objetivo principal e o possível impacto prático. Escreva cada linha separada por uma quebra de linha. Use apenas as informações fornecidas; não invente números, datas ou efeitos que não estejam no texto."*
 
 ---
 
