@@ -2,6 +2,8 @@
 
 Pipeline completo de **Engenharia de Dados**, **Inteligência Artificial Híbrida (FinOps)** e **Automação** para monitoramento ativo da Câmara dos Deputados, desenvolvido pelo squad do programa de **Pós-Graduação em Engenharia de Dados, IA Generativa e Automação (XPeriun)**.
 
+> **Em números (30 dias de dados, 29/10 a 27/11/2026):** 7.145 proposições, 1.862 votações e 166.374 despesas no Supabase · 7.068 proposições classificadas por IA · 680 resumos executivos gerados · alertas diários no Telegram às 06h · **custo total de IA ≈ US$ 0,05**.
+
 ---
 
 ## 🎯 Problema de Negócio
@@ -12,7 +14,7 @@ O **Bússola Pública** resolve esse gargalo automatizando:
 1. A coleta incremental e padronizada dos dados legislativos.
 2. A modelagem dimensional em Data Warehouse (Star Schema).
 3. A classificação temática universal via embeddings e sumarização executiva seletiva por IA.
-4. O disparo de alertas idempotentes em tempo real via **Telegram**.
+4. O disparo de alertas idempotentes, todo dia às 06h, via **Telegram**.
 
 ---
 
@@ -22,7 +24,7 @@ O **Bússola Pública** resolve esse gargalo automatizando:
 * **Linguagem & ETL:** Python 3.10+ (`requests`, `pandas`, `psycopg2-binary`, `numpy`, `python-dotenv`).
 * **Data Warehouse:** PostgreSQL hospedado no **Supabase** (modelagem Star Schema com `UPSERT` idempotente).
 * **Camada de IA & FinOps:** OpenAI API (`text-embedding-3-small` para 100% das proposições + `gpt-4o-mini` acionado seletivamente apenas para temas críticos).
-* **Orquestração & Alertas:** **n8n** com controle de idempotência (`notificado_telegram`) e bot integrado ao **Telegram**.
+* **Orquestração & Alertas:** **n8n** (self-hosted, Node.js 22) com agendamento diário, controle de idempotência (`notificado_telegram`) e bot integrado ao **Telegram**.
 
 ---
 
@@ -30,14 +32,15 @@ O **Bússola Pública** resolve esse gargalo automatizando:
 
 ```mermaid
 flowchart LR
-    A[API Câmara dos Deputados] -->|Python Paginação + Retry| B[(Camada Bronze / Silver)]
-    B -->|Pandas Limpeza + Deduplicação| C[Carga UPSERT Supabase]
-    C -->|text-embedding-3-small: 100% proposições| D{Tema Crítico?}
-    D -->|Sim| E[gpt-4o-mini: Resumo 3 Linhas]
-    D -->|Não| F[(Supabase PostgreSQL - Star Schema)]
-    E --> F
-    F -->|SELECT Pendentes| G[n8n Workflow Agendado]
-    G -->|Alerta Formatado| H[Telegram Grupo/Canal]
+    S[n8n: todo dia às 06h] -->|Execute Command: python main.py| A
+    A[API Câmara dos Deputados] -->|Etapa 1: Python, paginação + retry| B[(data/raw + data/silver)]
+    B -->|Etapa 2: Pandas + UPSERT| F[(Supabase PostgreSQL - Star Schema)]
+    F -->|Etapa 3: proposições sem tema| D[text-embedding-3-small + cosseno vs 15 temas]
+    D -->|tema_ia, similaridade, is_tema_critico| F
+    D -->|Tema crítico?| E[gpt-4o-mini: resumo de 3 linhas]
+    E -->|resumo_executivo| F
+    F -->|Etapa 4: SELECT críticos não notificados| G[n8n: até 10 alertas]
+    G -->|Mensagem formatada| H[Bot Telegram]
     G -->|UPDATE notificado_telegram = TRUE| F
 ```
 
@@ -49,19 +52,23 @@ flowchart LR
 bussola-publica/
 ├── data/
 │   ├── sample/                  # Amostras leves (.json) para testes locais sem sobrecarregar APIs
-│   └── silver/                  # Dados padronizados consumidos na carga incremental do DW
-├── docs/                        # Diagramas, evidências e documentação complementar
-├── n8n/                         # Workflows exportados (.json) do n8n
+│   └── silver/                  # Dados padronizados consumidos na carga incremental do DW (gitignored)
+├── docs/
+│   └── n8n_execucao_sucesso.jpg # Evidência: execução bem-sucedida do workflow n8n
+├── n8n/
+│   ├── workflow_alertas_telegram.json  # Workflow exportado (agendamento 06h + alertas)
+│   └── iniciar_n8n.ps1                 # Inicia o n8n local já configurado para o projeto
 ├── notebooks/                   # Notebooks exploratórios e de padronização (ETL)
 │   ├── 01_extracao_api_camara.ipynb
 │   └── 02_padronizacao.ipynb
 ├── sql/                         # Scripts DDL e migrations incrementais do Supabase
 │   ├── 00_fase0_init.sql        # Schema base (Fase 0)
-│   └── 01_etapa2_supabase.sql   # Expansão DW (dim_tempo, fato_votacoes, fato_despesas e ajustes)
-├── src/                         # Scripts Python de extração, carga DW e pipeline de IA
-│   ├── etl_camara.py            # Extração e padronização da API da Câmara
-│   └── carga_supabase.py        # Carga incremental com UPSERT a partir de data/silver/
-├── main.py                      # Orquestrador encadeando Etapa 1 (ETL) e Etapa 2 (Carga Supabase)
+│   └── 01_etapa2_supabase.sql   # Expansão DW (dim_tempo, fato_votacoes, fato_despesas, colunas de IA e alertas)
+├── src/
+│   ├── etl_camara.py            # Etapa 1: extração e padronização da API da Câmara
+│   ├── carga_supabase.py        # Etapa 2: carga incremental com UPSERT a partir de data/silver/
+│   └── ia_classificacao.py      # Etapa 3: classificação por embeddings + resumo executivo + log de custo
+├── main.py                      # Orquestrador: Etapa 1 → Etapa 2 → Etapa 3 (chamado pelo n8n às 06h)
 ├── .env.example                 # Modelo de variáveis de ambiente
 ├── .gitignore                   # Bloqueio de segredos (.env), caches e ambientes virtuais
 ├── MANUAL_SQUAD.md              # Guia operacional, Git-flow e plano de 14 dias
@@ -80,18 +87,27 @@ bussola-publica/
 
 ### 📊 Tabelas Fato
 * **`fato_proposicoes`**: `id_proposicao` (PK), `sigla_tipo`, `numero`, `ano`, `ementa`, `data_apresentacao`, `uri`, `tema_ia` (`VARCHAR(120)`), `similaridade_tema`, `is_tema_critico`, `resumo_executivo`, `notificado_telegram` (`BOOLEAN DEFAULT FALSE`), `notificado_em`.
-* **`fato_votacoes`**: `id_votacao` (PK), `id_proposicao` (FK), `data_votacao`, `descricao`, `aprovacao`.
-* **`fato_despesas`**: `id_despesa` (PK), `cod_documento` (UNIQUE), `id_deputado` (FK), `ano`, `mes`, `tipo_despesa`, `valor_documento`, `valor_glosa`, `valor_liquido`, `data_documento`, `nome_fornecedor`, `cnpj_cpf_fornecedor`, `url_documento`.
+* **`fato_votacoes`**: `id_votacao` (PK), `id_proposicao`, `data_votacao` (FK `dim_tempo`), `descricao`, `aprovacao`.
+* **`fato_despesas`**: `id_despesa` (PK, hash MD5), `cod_documento`, `id_deputado` (FK), `ano`, `mes`, `tipo_despesa`, `valor_documento`, `valor_glosa`, `valor_liquido`, `data_documento` (FK `dim_tempo`), `nome_fornecedor`, `cnpj_cpf_fornecedor`, `url_documento`.
+
+### 🤖 Colunas preenchidas pela IA e pela automação (`fato_proposicoes`)
+| Coluna | Quem preenche | Significado |
+| :--- | :--- | :--- |
+| `tema_ia` | Etapa 3 (embeddings) | Tema mais parecido com a ementa, entre os 15 temas de referência. |
+| `similaridade_tema` | Etapa 3 | Similaridade de cosseno entre a ementa e o tema escolhido (0 a 1). |
+| `is_tema_critico` | Etapa 3 | `TRUE` se o tema é Tributário e Fiscal, Tecnologia e IA ou Saúde Pública. |
+| `resumo_executivo` | Etapa 3 (`gpt-4o-mini`) | Resumo de 3 linhas, gerado **só** para proposições críticas. |
+| `notificado_telegram` / `notificado_em` | Etapa 4 (n8n) | Marca o alerta como enviado, para nunca repetir. |
 
 ---
 
 ## 🚀 Como Rodar o Projeto Localmente
 
 ### 1️⃣ Pré-requisitos
-* **Python 3.10+** instalado.
-* **Git** configurado na máquina.
+* **Python 3.10+** e **Git** instalados.
+* **Node.js 22** (para o n8n; versões mais novas, como a 26, ainda não têm binários prontos de dependências do n8n).
 * Acesso ao projeto **Supabase** (ou PostgreSQL compatível) com os scripts DDL da pasta `sql/` aplicados.
-* Chave da **OpenAI API** (para execução da etapa de IA) e token de bot do **Telegram** (para alertas).
+* Chave da **OpenAI API** (Etapa 3) e um bot do **Telegram** criado no [@BotFather](https://t.me/BotFather) (Etapa 4).
 
 ### 2️⃣ Instalação e Configuração
 ```bash
@@ -114,36 +130,100 @@ cp .env.example .env
 ```
 Edite o arquivo `.env` com suas credenciais reais (`DATABASE_URL`, `OPENAI_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
 
-### 3️⃣ Inicialização do Banco de Dados
-Execute os scripts da pasta `sql/` em ordem numérica no **SQL Editor** do Supabase (`00_fase0_init.sql` e, em seguida, `01_etapa2_supabase.sql`) para criar as tabelas dimensão, tabelas fato, ajustes incrementais e permissões de leitura.
+> **Como descobrir o `TELEGRAM_CHAT_ID`:** mande qualquer mensagem para o seu bot e abra `https://api.telegram.org/bot<SEU_TOKEN>/getUpdates`; o número está em `message.chat.id`.
 
-### 4️⃣ Execução do Pipeline (Etapas)
+### 3️⃣ Inicialização do Banco de Dados
+Execute os scripts da pasta `sql/` em ordem numérica no **SQL Editor** do Supabase (`00_fase0_init.sql` e, em seguida, `01_etapa2_supabase.sql`) para criar as tabelas dimensão, tabelas fato, colunas de IA/alertas e permissões de leitura.
+
+### 4️⃣ Execução do Pipeline (Etapas 1 a 3)
 ```bash
-# Etapa 1 & 2 — Extração da API da Câmara e carga UPSERT no Supabase (a partir de data/silver/)
+# Pipeline completo: extração da API → carga UPSERT no Supabase → classificação e resumo com IA
 python main.py
 
-# Alternativa para rodar apenas a carga UPSERT no Supabase:
+# Só a carga UPSERT no Supabase (a partir de data/silver/):
 python src/carga_supabase.py
 
-# Etapa 3 — Classificação via Embeddings (100%) e Resumo Executivo (apenas temas críticos)
-python src/ia_classificacao.py
-
-# Etapa 4 — Orquestração e Alertas
-# Importe o workflow de n8n/ na sua instância n8n, configure as credenciais e ative o agendamento.
+# Só a Etapa 3 (IA). Processa apenas o que ainda não foi classificado/resumido.
+python src/ia_classificacao.py --limite 10 --simulacao   # testa com 10, chama a IA mas NÃO grava
+python src/ia_classificacao.py --limite 10               # classifica e grava 10
+python src/ia_classificacao.py --sem-resumo              # só classifica, sem chamar o gpt-4o-mini
+python src/ia_classificacao.py                           # processa tudo o que está pendente
 ```
-*(Nota: Os notebooks em `notebooks/` documentam a extração e padronização iniciais; os scripts da Etapa 3 serão adicionados em `src/` conforme o avanço da frente de IA.)*
+Ao final, o script mostra quantos itens foram processados, os tokens gastos e o custo estimado em dólares.
+
+### 5️⃣ Automação com n8n (Etapa 4)
+```powershell
+# 1. Instale o n8n (uma vez)
+npm install -g n8n
+
+# 2. Inicie o n8n já configurado para o projeto (deixe a janela aberta)
+powershell -ExecutionPolicy Bypass -File .\n8n\iniciar_n8n.ps1
+```
+O script [`n8n/iniciar_n8n.ps1`](./n8n/iniciar_n8n.ps1) define o fuso de Brasília, habilita o nó *Execute Command* (desligado por padrão no n8n 2.x), lê o `TELEGRAM_CHAT_ID` do `.env` e força IPv4 (sem isso, redes sem IPv6 não alcançam a API do Telegram).
+
+Depois, em `http://localhost:5678`:
+1. Crie a conta de administrador local.
+2. Importe [`n8n/workflow_alertas_telegram.json`](./n8n/workflow_alertas_telegram.json) (*Workflows → Import from file*).
+3. Crie as credenciais:
+   * **Postgres** (`Supabase Bússola`): host, usuário (`postgres.<ref-do-projeto>`), senha e porta `6543` do `DATABASE_URL`; ative **Ignore SSL Issues** (o pooler do Supabase usa certificado próprio).
+   * **Telegram API** (`Telegram Bússola Bot`): o `TELEGRAM_BOT_TOKEN`.
+4. Selecione as credenciais nos nós, teste pelo gatilho **"Testar só os alertas"** e clique em **Publish** para ativar o agendamento das 06h.
 
 ---
 
 ## 🧠 Decisões Técnicas & Camada de IA Híbrida (FinOps)
 
-1. **Classificação Temática Universal (`text-embedding-3-small`)**: Todas as proposições têm suas ementas vetorizadas e comparadas por similaridade de cosseno contra temas de referência, garantindo cobertura de 100% da base com custo mínimo.
-2. **Resumo Executivo Seletivo (`gpt-4o-mini`)**: Apenas proposições classificadas em **temas críticos** (`Tributário e Fiscal`, `Tecnologia e Inteligência Artificial`, `Saúde Pública`) acionam o LLM para gerar um resumo executivo de 3 linhas, otimizando tokens e mantendo o custo total abaixo de **US$ 0,50**.
-3. **Idempotência Nativa no Banco (`notificado_telegram`)**: O fluxo n8n consulta apenas registros com `is_tema_critico = TRUE AND notificado_telegram = FALSE` e atualiza a flag imediatamente após o disparo no Telegram, impedindo alertas duplicados.
-4. **Carga Incremental (`UPSERT`)**: Uso de `ON CONFLICT` no PostgreSQL (a partir dos dados em `data/silver/`) preservando flags de notificação já enviadas.
+1. **Classificação temática universal por embeddings (`text-embedding-3-small`)**: cada ementa vira um vetor e é comparada, por similaridade de cosseno, com o vetor de cada um dos 15 temas; o mais parecido vira o `tema_ia`. Escolhemos embeddings em vez de pedir a classificação a um LLM porque o custo é dezenas de vezes menor (o LLM precisaria receber a lista de temas a cada chamada), o resultado é determinístico (mesma ementa → mesmo tema) e a similaridade fica salva como medida de confiança.
+2. **Temas descritos por palavras-chave, não só pelo nome**: o vetor de cada tema é gerado a partir de uma descrição com termos típicos (ex.: Tributário → "ICMS, IPI, reforma tributária, isenção, alíquota…"). Isso aproxima o tema do vocabulário real das ementas.
+3. **Tema "Tramitação e Procedimentos Internos"**: ao explorar os dados, vimos que ~59% das proposições são atos internos (pareceres, requerimentos de adiamento, votações nominais). Criar um tema para eles evita que esse ruído caia em temas críticos e gere alertas inúteis.
+4. **Resumo executivo seletivo (`gpt-4o-mini`)**: só proposições de **tema crítico** (`Tributário e Fiscal`, `Tecnologia e Inteligência Artificial`, `Saúde Pública`) chamam o LLM. Foram 680 resumos em vez de 7.068, mantendo o custo bem abaixo da meta de **US$ 0,50**.
+5. **Idempotência e FinOps na Etapa 3**: o script só busca linhas com `tema_ia IS NULL` (classificação) e `resumo_executivo IS NULL` (resumo), e grava em lotes de 100 com `commit` a cada lote. Se cair no meio, o que já foi pago fica salvo e nunca é reprocessado. A opção `--simulacao` permitiu testar com 10 e 60 proposições antes de rodar a base inteira.
+6. **Alertas só do que interessa ao cliente**: o n8n envia apenas proposições críticas com resumo dos tipos **PL, PLP, PEC e MPV** (93 das 680 críticas), no máximo 10 por dia. Emendas e substitutivos ficam no banco, mas não poluem o Telegram.
+7. **Idempotência nativa no banco (`notificado_telegram`)**: o n8n consulta só `is_tema_critico = TRUE AND notificado_telegram = FALSE` e marca a flag logo após cada envio, impedindo alertas duplicados.
+8. **Carga incremental (`UPSERT`)**: `ON CONFLICT` no PostgreSQL atualiza os dados da API sem tocar nas colunas de IA e de notificação, preservando o trabalho já feito.
+9. **n8n self-hosted em vez de n8n Cloud**: o n8n local consegue rodar o pipeline Python inteiro (nó *Execute Command*) e é gratuito; o n8n Cloud não executa scripts locais e o teste grátis dura 14 dias. A contrapartida é que o computador precisa estar ligado às 06h.
+
+### 🏷️ Temas de referência
+| Tema | Crítico? | Proposições |
+| :--- | :---: | ---: |
+| Tramitação e Procedimentos Internos | | 4.203 |
+| Comunicação e Radiodifusão | | 701 |
+| **Tributário e Fiscal** | ✅ | 474 |
+| Segurança Pública e Justiça | | 292 |
+| Direitos Sociais e Assistência | | 280 |
+| Administração Pública e Política | | 166 |
+| Transporte, Cidades e Infraestrutura | | 162 |
+| Cultura, Esporte e Homenagens | | 159 |
+| **Saúde Pública** | ✅ | 136 |
+| Agropecuária | | 125 |
+| Meio Ambiente e Energia | | 94 |
+| Educação | | 84 |
+| Economia, Finanças e Consumidor | | 72 |
+| **Tecnologia e Inteligência Artificial** | ✅ | 70 |
+| Trabalho e Previdência | | 50 |
 
 ### 💬 Prompt Utilizado no Resumo Executivo (`gpt-4o-mini`)
 > *"Você é um analista legislativo sênior. Resuma a proposição legislativa abaixo em exatamente 3 linhas curtas, em linguagem clara e objetiva para um tomador de decisão executivo, destacando o objetivo principal e o possível impacto prático. Escreva cada linha separada por uma quebra de linha. Use apenas as informações fornecidas; não invente números, datas ou efeitos que não estejam no texto."*
+
+A mensagem do usuário enviada junto é: `Tipo: <sigla> <número>/<ano>` + `Ementa: <ementa>`. Parâmetros: `temperature=0.2` (respostas estáveis) e `max_tokens=150`. As duas últimas frases do prompt foram adicionadas após os testes: sem elas, o modelo às vezes juntava tudo em um parágrafo e "inventava" impactos genéricos.
+
+### 📲 Exemplo de alerta no Telegram
+```text
+🚨 Bússola Pública — Tecnologia e Inteligência Artificial
+PL 5988/2026 · apresentada em 26/11/2026
+
+O PL 5988/2026 propõe a alteração do Marco Civil da Internet para garantir aos usuários o direito de escolher os algoritmos das redes sociais e plataformas digitais.
+O objetivo é aumentar a transparência e o controle dos usuários sobre o conteúdo que recebem.
+Essa mudança pode impactar a forma como as plataformas operam, promovendo uma experiência mais personalizada e consciente para os usuários.
+
+🔗 https://www.camara.leg.br/proposicoesWeb/fichadetramitacao?idProposicao=2660090
+```
+
+### ⚙️ Workflow n8n
+
+![Execução bem-sucedida do workflow no n8n](./docs/n8n_execucao_sucesso.jpg)
+
+`Todo dia às 06h` → `Rodar pipeline (coleta + carga + IA)` → `Buscar alertas pendentes` → `Enviar alerta no Telegram` → `Marcar como notificada`. O gatilho manual `Testar só os alertas` pula a coleta e dispara direto a busca de alertas.
 
 ---
 
@@ -155,8 +235,8 @@ O desenvolvimento segue um roadmap de **14 dias** dividido em 4 frentes paraleli
 | :--- | :--- | :--- |
 | **Integrante 1 — Tech Lead / Governança** | Luiz Fernando | Setup Fase 0 (Supabase, OpenAI, GitHub), revisões de PRs, apoio transversal e consolidação final (`README.md` + validação read-only). |
 | **Integrantes 2 e 3 — Engenharia de Dados (ETL & DW)** | **João Marcelo** *(Integrante 2)*<br>**Robson** *(Integrante 3)* | **Etapa 1:** Extração da API da Câmara, paginação e padronização (`notebooks/` e `src/etl_camara.py`).<br>**Etapa 2:** Expansão do DDL (`sql/01_etapa2_supabase.sql`), carga `UPSERT` a partir de `data/silver/` (`src/carga_supabase.py`), orquestrador `main.py` e usuário read-only (`bussola_reader` criado). |
-| **Integrantes 4 e 5 — IA & FinOps** | *A definir* | **Etapa 3:** Embeddings (`text-embedding-3-small`), filtro de temas críticos, resumos executivos (`gpt-4o-mini`) e métricas de custo. |
-| **Integrante 6 — Automação & Alertas** | *A definir* | **Etapa 4:** Configuração do n8n, bot do Telegram, testes de idempotência e apoio na carga histórica final (**Etapa 5**). |
+| **Integrantes 4 e 5 — IA & FinOps** | **Rayanne** *(Integrante 4)*<br>**Leonardo** *(Integrante 5)* | **Etapa 3:** `src/ia_classificacao.py` — embeddings (`text-embedding-3-small`) com 15 temas, resumos executivos (`gpt-4o-mini`) só para temas críticos, idempotência e log de tokens/custo. |
+| **Integrante 6 — Automação & Alertas** | **Camila** *(Integrante 6)* | **Etapa 4:** n8n self-hosted (`n8n/`), bot `@bussola_publica_alertas_bot` no Telegram, agendamento diário 06h, idempotência via `notificado_telegram` e apoio na carga histórica final (**Etapa 5**). |
 
 ---
 
@@ -170,10 +250,23 @@ O desenvolvimento segue um roadmap de **14 dias** dividido em 4 frentes paraleli
 
 ---
 
-## 📈 Métricas & FinOps *(Atualizar na Etapa 5)*
+## 📈 Métricas & FinOps
 
 * **Status da carga DW (Etapas 1–2):** Populado e validado no Supabase via `UPSERT`; usuário `bussola_reader` criado.
-* **Volume histórico ingerido:** *Pendente (Etapa 5)*
-* **Proposições classificadas via Embeddings:** *Pendente (Etapa 5)*
-* **Resumos gerados (`gpt-4o-mini` — temas críticos):** *Pendente (Etapa 5)*
-* **Custo total estimado da execução:** *Pendente (Etapa 5)*
+* **Volume histórico ingerido (30 dias — 29/10 a 27/11/2026):** 7.145 proposições, 1.862 votações, 166.374 despesas, 513 deputados e 21 partidos.
+* **Proposições classificadas via Embeddings:** 7.068 (100% das que têm ementa; 77 vieram da API sem ementa e ficam de fora).
+* **Proposições de tema crítico:** 680 (93 delas são PL, PLP, PEC ou MPV e viram alerta).
+* **Resumos gerados (`gpt-4o-mini` — temas críticos):** 680.
+* **Custo da execução completa:** **US$ 0,051** — 326.335 tokens de embedding + 119.883 tokens de entrada e 44.584 de saída no `gpt-4o-mini`. Com os testes, o total gasto foi de ~US$ 0,053 (≈ 11% da meta de US$ 0,50). Execuções diárias custam centavos, pois só processam proposições novas.
+* **Alertas no Telegram:** teste inicial com 10 alertas enviados e marcados como notificados; os 83 restantes saem em lotes de até 10 por dia.
+
+---
+
+## ⚠️ Limitações Conhecidas & Próximos Passos
+
+* **Erros pontuais de classificação**: em uma amostra de 60 projetos de lei, ~3 em cada 4 temas estavam corretos. Exemplos de erro: "reconhecimento de terreiros de matriz africana" caiu em Saúde Pública (a ementa fala em "promoção da saúde comunitária"). Próximo passo: reforçar as descrições dos temas (Educação e Trabalho aparecem pouco) e usar um limite mínimo de similaridade antes de marcar como crítico.
+* **Substitutivos sem número**: a API traz `numero = 0` para substitutivos, que aparecem como "2/0".
+* **Scripts SQL x banco real**: as colunas `uri` e `atualizado_em` existem no banco, mas não estão nos scripts de `sql/`. Vale gerar um `sql/02_*.sql` para alinhar.
+* **n8n local**: o agendamento depende do computador ligado às 06h. Próximo passo: hospedar o n8n (Docker em uma VM) ou rodar o Python via GitHub Actions.
+* **Ignore SSL Issues**: aceito para o projeto acadêmico; em produção, o certificado do Supabase deve ser configurado como confiável.
+* **Produto**: resumo semanal por e-mail com as 5 proposições mais relevantes e alertas por cliente (cada cliente escolhe seus temas).
