@@ -1,0 +1,57 @@
+# ============================================================================
+# Bússola Pública — pipeline diário (Etapas 1 a 3) no GitHub Actions
+#
+# Roda python main.py todo dia: coleta da API da Câmara -> carga UPSERT no
+# Supabase -> classificação e resumo com IA. Os alertas no Telegram (Etapa 4)
+# saem às 06h pelo n8n Cloud (n8n/workflow_alertas_telegram_cloud.json).
+#
+# Secrets necessários (Settings -> Secrets and variables -> Actions):
+#   DATABASE_URL, OPENAI_API_KEY
+# ============================================================================
+name: Pipeline diário
+
+on:
+  schedule:
+    # 07:00 UTC = 04:00 em Brasília. O GitHub pode atrasar o início em horários
+    # cheios, então a folga até os alertas das 06h é proposital.
+    - cron: "0 7 * * *"
+  workflow_dispatch: {}   # botão "Run workflow" para rodar manualmente
+
+concurrency:
+  group: pipeline-diario
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      PYTHONIOENCODING: utf-8
+      TZ: America/Sao_Paulo
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Conferir secrets
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$OPENAI_API_KEY" ]; then
+            echo "::error::Cadastre os secrets DATABASE_URL e OPENAI_API_KEY no repositório."
+            exit 1
+          fi
+
+      - name: Rodar pipeline (coleta + carga + IA)
+        run: python main.py

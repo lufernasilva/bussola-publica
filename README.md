@@ -55,8 +55,11 @@ bussola-publica/
 │   └── silver/                  # Dados padronizados consumidos na carga incremental do DW (gitignored)
 ├── docs/
 │   └── n8n_execucao_sucesso.jpg # Evidência: execução bem-sucedida do workflow n8n
+├── .github/workflows/
+│   └── pipeline_diario.yml      # GitHub Actions: roda main.py todo dia às 04h (Brasília)
 ├── n8n/
 │   ├── workflow_alertas_telegram.json  # Workflow exportado (agendamento 06h + alertas)
+│   ├── workflow_alertas_telegram_cloud.json  # Versão para n8n Cloud: só os alertas das 06h
 │   └── iniciar_n8n.ps1                 # Inicia o n8n local já configurado para o projeto
 ├── notebooks/                   # Notebooks exploratórios e de padronização (ETL)
 │   ├── 01_extracao_api_camara.ipynb
@@ -151,7 +154,21 @@ python src/ia_classificacao.py                           # processa tudo o que e
 ```
 Ao final, o script mostra quantos itens foram processados, os tokens gastos e o custo estimado em dólares.
 
-### 5️⃣ Automação com n8n (Etapa 4)
+### 5️⃣ Automação na nuvem: GitHub Actions + n8n Cloud (Etapa 4)
+Nesta opção, nada depende de um computador ligado:
+
+* **Pipeline (Etapas 1 a 3):** o [`.github/workflows/pipeline_diario.yml`](./.github/workflows/pipeline_diario.yml) roda `python main.py` todo dia às **04h** (horário de Brasília) nos servidores do GitHub. A folga existe porque o GitHub pode atrasar agendamentos em horários cheios.
+  1. Em **Settings → Secrets and variables → Actions**, cadastre os secrets `DATABASE_URL` e `OPENAI_API_KEY`.
+  2. Em **Actions → Pipeline diário → Run workflow**, rode uma vez manualmente para testar.
+* **Alertas (Etapa 4):** o n8n Cloud não tem o nó *Execute Command*, então usa um workflow próprio, sem o passo do Python.
+  1. Importe [`n8n/workflow_alertas_telegram_cloud.json`](./n8n/workflow_alertas_telegram_cloud.json) (*Workflows → Import from file*).
+  2. Crie as credenciais **Postgres** e **Telegram API** como descrito abaixo e selecione-as nos nós.
+  3. No nó **Enviar alerta no Telegram**, troque `COLE_AQUI_O_TELEGRAM_CHAT_ID` pelo ID do chat (o n8n Cloud não lê variáveis de ambiente).
+  4. Teste pelo gatilho **"Testar só os alertas"** e clique em **Publish** para ativar o envio das 06h.
+
+> Use **só uma** das opções (nuvem ou n8n local) com o agendamento ativo, para o pipeline e os alertas não rodarem em dobro.
+
+### 6️⃣ Alternativa: n8n local (Etapa 4)
 ```powershell
 # 1. Instale o n8n (uma vez)
 npm install -g n8n
@@ -267,6 +284,6 @@ O desenvolvimento segue um roadmap de **14 dias** dividido em 4 frentes paraleli
 * **Erros pontuais de classificação**: em uma amostra de 60 projetos de lei, ~3 em cada 4 temas estavam corretos. Exemplos de erro: "reconhecimento de terreiros de matriz africana" caiu em Saúde Pública (a ementa fala em "promoção da saúde comunitária"). Próximo passo: reforçar as descrições dos temas (Educação e Trabalho aparecem pouco) e usar um limite mínimo de similaridade antes de marcar como crítico.
 * **Substitutivos sem número**: a API traz `numero = 0` para substitutivos, que aparecem como "2/0".
 * **Scripts SQL x banco real**: as colunas `uri` e `atualizado_em` existem no banco, mas não estão nos scripts de `sql/`. Vale gerar um `sql/02_*.sql` para alinhar.
-* **n8n local**: o agendamento depende do computador ligado às 06h. Próximo passo: hospedar o n8n (Docker em uma VM) ou rodar o Python via GitHub Actions.
+* **n8n local**: o agendamento depende do computador ligado às 06h. Alternativa já disponível: GitHub Actions para o Python + n8n Cloud para os alertas (seção 5 de "Como Rodar").
 * **Ignore SSL Issues**: aceito para o projeto acadêmico; em produção, o certificado do Supabase deve ser configurado como confiável.
 * **Produto**: resumo semanal por e-mail com as 5 proposições mais relevantes e alertas por cliente (cada cliente escolhe seus temas).
