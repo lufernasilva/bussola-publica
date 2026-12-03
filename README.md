@@ -24,7 +24,7 @@ O **Bússola Pública** resolve esse gargalo automatizando:
 * **Linguagem & ETL:** Python 3.10+ (`requests`, `pandas`, `psycopg2-binary`, `numpy`, `python-dotenv`).
 * **Data Warehouse:** PostgreSQL hospedado no **Supabase** (modelagem Star Schema com `UPSERT` idempotente).
 * **Camada de IA & FinOps:** OpenAI API (`text-embedding-3-small` para 100% das proposições + `gpt-4o-mini` acionado seletivamente apenas para temas críticos).
-* **Orquestração & Alertas:** **n8n** (self-hosted, Node.js 22) com agendamento diário, controle de idempotência (`notificado_telegram`) e bot integrado ao **Telegram**.
+* **Orquestração & Alertas:** **n8n** (self-hosted, Node.js 22) com agendamento diário, controle de idempotência (`notificado_telegram`) e bot integrado ao **Telegram** (`@bussola_publica_alerta_bot` no grupo **Bússola Pública - Alertas**).
 
 ---
 
@@ -110,7 +110,7 @@ bussola-publica/
 * **Python 3.10+** e **Git** instalados.
 * **Node.js 22** (para o n8n; versões mais novas, como a 26, ainda não têm binários prontos de dependências do n8n).
 * Acesso ao projeto **Supabase** (ou PostgreSQL compatível) com os scripts DDL da pasta `sql/` aplicados.
-* Chave da **OpenAI API** (Etapa 3) e um bot do **Telegram** criado no [@BotFather](https://t.me/BotFather) (Etapa 4).
+* Chave da **OpenAI API** (Etapa 3) e bot do **Telegram** (`@bussola_publica_alerta_bot`) configurado no grupo **Bússola Pública - Alertas** (`CHAT_ID: -1005783137024`).
 
 ### 2️⃣ Instalação e Configuração
 ```bash
@@ -133,7 +133,7 @@ cp .env.example .env
 ```
 Edite o arquivo `.env` com suas credenciais reais (`DATABASE_URL`, `OPENAI_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
 
-> **Como descobrir o `TELEGRAM_CHAT_ID`:** mande qualquer mensagem para o seu bot e abra `https://api.telegram.org/bot<SEU_TOKEN>/getUpdates`; o número está em `message.chat.id`.
+> **Como descobrir o `TELEGRAM_CHAT_ID` de um grupo:** adicione o bot ao grupo, mencione `@bussola_publica_alerta_bot` em uma mensagem e abra `https://api.telegram.org/bot<SEU_TOKEN>/getUpdates`; o ID negativo do supergrupo está em `message.chat.id` (no projeto: `-1005783137024`).
 
 ### 3️⃣ Inicialização do Banco de Dados
 Execute os scripts da pasta `sql/` em ordem numérica no **SQL Editor** do Supabase (`00_fase0_init.sql` e, em seguida, `01_etapa2_supabase.sql`) para criar as tabelas dimensão, tabelas fato, colunas de IA/alertas e permissões de leitura.
@@ -163,7 +163,7 @@ Nesta opção, nada depende de um computador ligado:
 * **Alertas (Etapa 4):** o n8n Cloud não tem o nó *Execute Command*, então usa um workflow próprio, sem o passo do Python.
   1. Importe [`n8n/workflow_alertas_telegram_cloud.json`](./n8n/workflow_alertas_telegram_cloud.json) (*Workflows → Import from file*).
   2. Crie as credenciais **Postgres** e **Telegram API** como descrito abaixo e selecione-as nos nós.
-  3. No nó **Enviar alerta no Telegram**, troque `COLE_AQUI_O_TELEGRAM_CHAT_ID` pelo ID do chat (o n8n Cloud não lê variáveis de ambiente).
+  3. No nó **Enviar alerta no Telegram**, preencha o `Chat ID` (`-1005783137024`, já que o n8n Cloud não lê variáveis de ambiente).
   4. Teste pelo gatilho **"Testar só os alertas"** e clique em **Publish** para ativar o envio das 06h.
 
 > Use **só uma** das opções (nuvem ou n8n local) com o agendamento ativo, para o pipeline e os alertas não rodarem em dobro.
@@ -183,7 +183,7 @@ Depois, em `http://localhost:5678`:
 2. Importe [`n8n/workflow_alertas_telegram.json`](./n8n/workflow_alertas_telegram.json) (*Workflows → Import from file*).
 3. Crie as credenciais:
    * **Postgres** (`Supabase Bússola`): host, usuário (`postgres.<ref-do-projeto>`), senha e porta `6543` do `DATABASE_URL`; ative **Ignore SSL Issues** (o pooler do Supabase usa certificado próprio).
-   * **Telegram API** (`Telegram Bússola Bot`): o `TELEGRAM_BOT_TOKEN`.
+   * **Telegram API** (`Telegram Bússola Bot`): o `TELEGRAM_BOT_TOKEN` do `@bussola_publica_alerta_bot`.
 4. Selecione as credenciais nos nós, teste pelo gatilho **"Testar só os alertas"** e clique em **Publish** para ativar o agendamento das 06h.
 
 ---
@@ -250,10 +250,19 @@ O desenvolvimento segue um roadmap de **14 dias** dividido em 4 frentes paraleli
 
 | Papel | Responsáveis | Escopo Principal |
 | :--- | :--- | :--- |
-| **Integrante 1 — Tech Lead / Governança** | Luiz Fernando | Setup Fase 0 (Supabase, OpenAI, GitHub), revisões de PRs, apoio transversal e consolidação final (`README.md` + validação read-only). |
+| **Integrante 1 — Tech Lead / Governança** | **Luiz Fernando** | Setup Fase 0 (Supabase, OpenAI, GitHub), revisões de PRs, apoio transversal e consolidação final (`README.md`, evidências e validação read-only). |
 | **Integrantes 2 e 3 — Engenharia de Dados (ETL & DW)** | **João Marcelo** *(Integrante 2)*<br>**Robson** *(Integrante 3)* | **Etapa 1:** Extração da API da Câmara, paginação e padronização (`notebooks/` e `src/etl_camara.py`).<br>**Etapa 2:** Expansão do DDL (`sql/01_etapa2_supabase.sql`), carga `UPSERT` a partir de `data/silver/` (`src/carga_supabase.py`), orquestrador `main.py` e usuário read-only (`bussola_reader` criado). |
 | **Integrantes 4 e 5 — IA & FinOps** | **Rayanne** *(Integrante 4)*<br>**Leonardo** *(Integrante 5)* | **Etapa 3:** `src/ia_classificacao.py` — embeddings (`text-embedding-3-small`) com 15 temas, resumos executivos (`gpt-4o-mini`) só para temas críticos, idempotência e log de tokens/custo. |
-| **Integrante 6 — Automação & Alertas** | **Camila** *(Integrante 6)* | **Etapa 4:** n8n self-hosted (`n8n/`), bot `@bussola_publica_alertas_bot` no Telegram, agendamento diário 06h, idempotência via `notificado_telegram` e apoio na carga histórica final (**Etapa 5**). |
+| **Integrante 6 — Automação & Alertas** | **Camila** *(Integrante 6)* | **Etapa 4:** n8n self-hosted (`n8n/`), bot `@bussola_publica_alerta_bot` no grupo **Bússola Pública - Alertas** (`CHAT_ID: -1005783137024`), agendamento diário 06h e idempotência via `notificado_telegram`. |
+
+### 🎯 Divisão da Etapa 5 (Carga Histórica & Entrega Final)
+
+| Subtarefa da Etapa 5 | Responsáveis | O que entregam na prática |
+| :--- | :--- | :--- |
+| **5.1. Carga Histórica (30+ dias)** | **João Marcelo** & **Robson** | Executam o pipeline retroativo para 30+ dias, conferem volume, integridade referencial e ausência de duplicatas no Supabase. |
+| **5.2. Processamento IA em Lote & Auditoria FinOps** | **Rayanne** & **Leonardo** | Rodam a classificação (`text-embedding-3-small`) e os resumos seletivos (`gpt-4o-mini`) sobre todo o histórico carregado, consolidando o relatório final de tokens e custo total (validando a meta < US$ 0,50). |
+| **5.3. Agendamento Ativo & Teste Ponta a Ponta** | **Camila** | Ativa o agendamento recorrente no n8n, dispara os alertas dos novos temas críticos no Telegram e valida que o histórico não gera spam (controle via `notificado_telegram`). |
+| **5.4. Governança, Evidências & Entrega Final** | **Luiz Fernando** | Coordena o *merge* final na `main`, consolida o `README.md` com métricas reais de execução/custos, organiza as evidências (Supabase, n8n e Telegram) e fecha a entrega do MBA. |
 
 ---
 
