@@ -2,7 +2,7 @@
 
 Pipeline completo de **Engenharia de Dados**, **Inteligência Artificial Híbrida (FinOps)** e **Automação** para monitoramento ativo da Câmara dos Deputados, desenvolvido pelo squad do programa de **Pós-Graduação em Engenharia de Dados, IA Generativa e Automação (XPeriun)**.
 
-> **Em números (30 dias de dados, 29/10 a 27/11/2026):** 7.145 proposições, 1.862 votações e 166.374 despesas no Supabase · 7.068 proposições classificadas por IA · 680 resumos executivos gerados · alertas diários no Telegram às 06h · **custo total de IA ≈ US$ 0,05**.
+> **Em números (33+ dias de dados, 29/10 a 01/12/2026):** 7.600 proposições, 1.862 votações e 167.530 despesas no Supabase · 7.529 proposições classificadas por IA · 711 resumos executivos gerados · 40 alertas enviados no Telegram (diariamente às 06h) · **custo total de IA ≈ US$ 0,05**, confirmado no painel de gastos da OpenAI.
 
 ---
 
@@ -54,7 +54,11 @@ bussola-publica/
 │   ├── sample/                  # Amostras leves (.json) para testes locais sem sobrecarregar APIs
 │   └── silver/                  # Dados padronizados consumidos na carga incremental do DW (gitignored)
 ├── docs/
-│   └── n8n_execucao_sucesso.jpg # Evidência: execução bem-sucedida do workflow n8n
+│   ├── n8n_execucao_sucesso.jpg # Evidência: execução bem-sucedida do workflow n8n
+│   ├── supabase_*.png, openai_gastos.png, telegram_alerta.png  # Evidências: banco, custo e alerta
+│   ├── apresentacao_pitch_6_slides.md  # Roteiro do pitch executivo (6 slides)
+│   ├── Bussola_Publica_Pitch.pptx      # Apresentação pronta (gerada por gerar_pitch_pptx.py)
+│   └── gerar_pitch_pptx.py             # Gera o .pptx com python-pptx
 ├── .github/workflows/
 │   └── pipeline_diario.yml      # GitHub Actions: roda main.py todo dia às 04h (Brasília)
 ├── n8n/
@@ -193,10 +197,10 @@ Depois, em `http://localhost:5678`:
 
 1. **Classificação temática universal por embeddings (`text-embedding-3-small`)**: cada ementa vira um vetor e é comparada, por similaridade de cosseno, com o vetor de cada um dos 15 temas; o mais parecido vira o `tema_ia`. Escolhemos embeddings em vez de pedir a classificação a um LLM porque o custo é dezenas de vezes menor (o LLM precisaria receber a lista de temas a cada chamada), o resultado é determinístico (mesma ementa → mesmo tema) e a similaridade fica salva como medida de confiança.
 2. **Temas descritos por palavras-chave, não só pelo nome**: o vetor de cada tema é gerado a partir de uma descrição com termos típicos (ex.: Tributário → "ICMS, IPI, reforma tributária, isenção, alíquota…"). Isso aproxima o tema do vocabulário real das ementas.
-3. **Tema "Tramitação e Procedimentos Internos"**: ao explorar os dados, vimos que ~59% das proposições são atos internos (pareceres, requerimentos de adiamento, votações nominais). Criar um tema para eles evita que esse ruído caia em temas críticos e gere alertas inúteis.
-4. **Resumo executivo seletivo (`gpt-4o-mini`)**: só proposições de **tema crítico** (`Tributário e Fiscal`, `Tecnologia e Inteligência Artificial`, `Saúde Pública`) chamam o LLM. Foram 680 resumos em vez de 7.068, mantendo o custo bem abaixo da meta de **US$ 0,50**.
+3. **Tema "Tramitação e Procedimentos Internos"**: ao explorar os dados, vimos que ~58% das proposições (4.403 de 7.529) são atos internos (pareceres, requerimentos de adiamento, votações nominais). Criar um tema para eles evita que esse ruído caia em temas críticos e gere alertas inúteis.
+4. **Resumo executivo seletivo (`gpt-4o-mini`)**: só proposições de **tema crítico** (`Tributário e Fiscal`, `Tecnologia e Inteligência Artificial`, `Saúde Pública`) chamam o LLM. Foram 711 resumos em vez de 7.529 (o LLM foi acionado em ~9% das proposições), mantendo o custo bem abaixo da meta de **US$ 0,50**.
 5. **Idempotência e FinOps na Etapa 3**: o script só busca linhas com `tema_ia IS NULL` (classificação) e `resumo_executivo IS NULL` (resumo), e grava em lotes de 100 com `commit` a cada lote. Se cair no meio, o que já foi pago fica salvo e nunca é reprocessado. A opção `--simulacao` permitiu testar com 10 e 60 proposições antes de rodar a base inteira.
-6. **Alertas só do que interessa ao cliente**: o n8n envia apenas proposições críticas com resumo dos tipos **PL, PLP, PEC e MPV** (93 das 680 críticas), no máximo 10 por dia. Emendas e substitutivos ficam no banco, mas não poluem o Telegram.
+6. **Alertas só do que interessa ao cliente**: o n8n envia apenas proposições críticas com resumo dos tipos **PL, PLP, PEC e MPV** (98 das 711 críticas), no máximo 10 por dia. Emendas e substitutivos ficam no banco, mas não poluem o Telegram.
 7. **Idempotência nativa no banco (`notificado_telegram`)**: o n8n consulta só `is_tema_critico = TRUE AND notificado_telegram = FALSE` e marca a flag logo após cada envio, impedindo alertas duplicados.
 8. **Carga incremental (`UPSERT`)**: `ON CONFLICT` no PostgreSQL atualiza os dados da API sem tocar nas colunas de IA e de notificação, preservando o trabalho já feito.
 9. **n8n self-hosted em vez de n8n Cloud**: o n8n local consegue rodar o pipeline Python inteiro (nó *Execute Command*) e é gratuito; o n8n Cloud não executa scripts locais e o teste grátis dura 14 dias. A contrapartida é que o computador precisa estar ligado às 06h.
@@ -204,21 +208,21 @@ Depois, em `http://localhost:5678`:
 ### 🏷️ Temas de referência
 | Tema | Crítico? | Proposições |
 | :--- | :---: | ---: |
-| Tramitação e Procedimentos Internos | | 4.203 |
-| Comunicação e Radiodifusão | | 701 |
-| **Tributário e Fiscal** | ✅ | 474 |
-| Segurança Pública e Justiça | | 292 |
-| Direitos Sociais e Assistência | | 280 |
-| Administração Pública e Política | | 166 |
-| Transporte, Cidades e Infraestrutura | | 162 |
-| Cultura, Esporte e Homenagens | | 159 |
-| **Saúde Pública** | ✅ | 136 |
-| Agropecuária | | 125 |
-| Meio Ambiente e Energia | | 94 |
-| Educação | | 84 |
-| Economia, Finanças e Consumidor | | 72 |
-| **Tecnologia e Inteligência Artificial** | ✅ | 70 |
-| Trabalho e Previdência | | 50 |
+| Tramitação e Procedimentos Internos | | 4.403 |
+| Comunicação e Radiodifusão | | 806 |
+| **Tributário e Fiscal** | ✅ | 487 |
+| Segurança Pública e Justiça | | 309 |
+| Direitos Sociais e Assistência | | 298 |
+| Transporte, Cidades e Infraestrutura | | 183 |
+| Administração Pública e Política | | 182 |
+| Cultura, Esporte e Homenagens | | 167 |
+| **Saúde Pública** | ✅ | 145 |
+| Agropecuária | | 138 |
+| Meio Ambiente e Energia | | 107 |
+| Educação | | 88 |
+| Economia, Finanças e Consumidor | | 83 |
+| **Tecnologia e Inteligência Artificial** | ✅ | 79 |
+| Trabalho e Previdência | | 54 |
 
 ### 💬 Prompt Utilizado no Resumo Executivo (`gpt-4o-mini`)
 > *"Você é um analista legislativo sênior. Resuma a proposição legislativa abaixo em exatamente 3 linhas curtas, em linguagem clara e objetiva para um tomador de decisão executivo, destacando o objetivo principal e o possível impacto prático. Escreva cada linha separada por uma quebra de linha. Use apenas as informações fornecidas; não invente números, datas ou efeitos que não estejam no texto."*
@@ -323,20 +327,23 @@ LIMIT 5;
 ## 📈 Métricas & FinOps
 
 * **Status da carga DW (Etapas 1–2):** Populado e validado no Supabase via `UPSERT`; usuário `bussola_reader` criado.
-* **Volume histórico ingerido (30 dias — 29/10 a 27/11/2026):** 7.145 proposições, 1.862 votações, 166.374 despesas, 513 deputados e 21 partidos.
-* **Proposições classificadas via Embeddings:** 7.068 (100% das que têm ementa; 77 vieram da API sem ementa e ficam de fora).
-* **Proposições de tema crítico:** 680 (93 delas são PL, PLP, PEC ou MPV e viram alerta).
-* **Resumos gerados (`gpt-4o-mini` — temas críticos):** 680.
-* **Custo da execução completa:** **US$ 0,051** — 326.335 tokens de embedding + 119.883 tokens de entrada e 44.584 de saída no `gpt-4o-mini`. Com os testes, o total gasto foi de ~US$ 0,053 (≈ 11% da meta de US$ 0,50). Execuções diárias custam centavos, pois só processam proposições novas.
-* **Alertas no Telegram:** teste inicial com 10 alertas enviados e marcados como notificados; os 83 restantes saem em lotes de até 10 por dia.
+> Números consultados no banco com o usuário `bussola_reader`; dados de 29/10 a 01/12/2026.
+
+* **Volume histórico ingerido (33+ dias — 29/10 a 01/12/2026):** 7.600 proposições, 1.862 votações, 167.530 despesas, 514 deputados e 21 partidos.
+* **Proposições classificadas via Embeddings:** 7.529 (100% das que têm ementa; 71 vieram da API sem ementa e ficam de fora).
+* **Proposições de tema crítico:** 711 (98 delas são PL, PLP, PEC ou MPV e viram alerta).
+* **Resumos gerados (`gpt-4o-mini` — temas críticos):** 711 (o LLM foi acionado em ~9% das proposições classificadas).
+* **Custo da execução completa (carga histórica até 27/11):** **US$ 0,051** — 326.335 tokens de embedding + 119.883 tokens de entrada e 44.584 de saída no `gpt-4o-mini`.
+* **Custo acumulado (painel de gastos da OpenAI, 27/11 a 03/12/2026):** **US$ 0,05**, já incluindo as execuções diárias (≈ 10% da meta de US$ 0,50). As execuções diárias custam frações de centavo, pois só processam proposições novas.
+* **Alertas no Telegram:** 40 enviados e marcados como notificados até 01/12; os 58 restantes saem em lotes de até 10 por dia.
 
 ---
 
 ## ⚠️ Limitações Conhecidas & Próximos Passos
 
-* **Erros pontuais de classificação**: em uma amostra de 60 projetos de lei, ~3 em cada 4 temas estavam corretos. Exemplos de erro: "reconhecimento de terreiros de matriz africana" caiu em Saúde Pública (a ementa fala em "promoção da saúde comunitária"). Próximo passo: reforçar as descrições dos temas (Educação e Trabalho aparecem pouco) e usar um limite mínimo de similaridade antes de marcar como crítico.
+* **Erros pontuais de classificação**: em uma amostra de 60 projetos de lei, ~3 em cada 4 temas estavam corretos. Exemplos de erro: "reconhecimento de terreiros de matriz africana" caiu em Saúde Pública (a ementa fala em "promoção da saúde comunitária"). Próximo passo: reforçar as descrições dos temas (Educação e Trabalho aparecem pouco) e usar um limite mínimo de similaridade antes de marcar como crítico. Nas 711 críticas, a similaridade vai de 0,26 a 0,74 (mediana 0,47). Um limiar de 0,40 deixaria para revisão 17 dos 98 alertas possíveis, como o PL 5892/2026 (cigarros eletrônicos → Tecnologia e IA, 0,38), e manteria casos claros como o PL 5988/2026 (algoritmos de redes sociais, 0,53).
 * **Substitutivos sem número**: a API traz `numero = 0` para substitutivos, que aparecem como "2/0".
-* **Scripts SQL x banco real**: as colunas `uri` e `atualizado_em` existem no banco, mas não estão nos scripts de `sql/`. Vale gerar um `sql/02_*.sql` para alinhar.
+* **Scripts SQL x banco real**: as colunas `uri` e `atualizado_em` existem no banco, mas não estão nos scripts de `sql/`. Vale gerar um `sql/03_*.sql` para alinhar (o `02` é o do usuário somente leitura).
 * **n8n local**: o agendamento depende do computador ligado às 06h. Alternativa já disponível: GitHub Actions para o Python + n8n Cloud para os alertas (seção 5 de "Como Rodar").
 * **Ignore SSL Issues**: aceito para o projeto acadêmico; em produção, o certificado do Supabase deve ser configurado como confiável.
 * **Produto**: resumo semanal por e-mail com as 5 proposições mais relevantes e alertas por cliente (cada cliente escolhe seus temas).
