@@ -66,7 +66,8 @@ bussola-publica/
 │   └── 02_padronizacao.ipynb
 ├── sql/                         # Scripts DDL e migrations incrementais do Supabase
 │   ├── 00_fase0_init.sql        # Schema base (Fase 0)
-│   └── 01_etapa2_supabase.sql   # Expansão DW (dim_tempo, fato_votacoes, fato_despesas, colunas de IA e alertas)
+│   ├── 01_etapa2_supabase.sql   # Expansão DW (dim_tempo, fato_votacoes, fato_despesas, colunas de IA e alertas)
+│   └── 02_bussola_reader.sql    # Usuário somente leitura para avaliação (permissões, RLS e limites)
 ├── src/
 │   ├── etl_camara.py            # Etapa 1: extração e padronização da API da Câmara
 │   ├── carga_supabase.py        # Etapa 2: carga incremental com UPSERT a partir de data/silver/
@@ -136,7 +137,7 @@ Edite o arquivo `.env` com suas credenciais reais (`DATABASE_URL`, `OPENAI_API_K
 > **Como descobrir o `TELEGRAM_CHAT_ID` de um grupo:** adicione o bot ao grupo, mencione `@bussola_publica_alerta_bot` em uma mensagem e abra `https://api.telegram.org/bot<SEU_TOKEN>/getUpdates`; o ID negativo do supergrupo está em `message.chat.id` (no projeto: `-1005783137024`).
 
 ### 3️⃣ Inicialização do Banco de Dados
-Execute os scripts da pasta `sql/` em ordem numérica no **SQL Editor** do Supabase (`00_fase0_init.sql` e, em seguida, `01_etapa2_supabase.sql`) para criar as tabelas dimensão, tabelas fato, colunas de IA/alertas e permissões de leitura.
+Execute os scripts da pasta `sql/` em ordem numérica no **SQL Editor** do Supabase (`00_fase0_init.sql`, `01_etapa2_supabase.sql` e `02_bussola_reader.sql`) para criar as tabelas dimensão, tabelas fato, colunas de IA/alertas e o usuário somente leitura. Depois de rodar o `02`, defina a senha do `bussola_reader` direto no SQL Editor (`ALTER ROLE bussola_reader PASSWORD '...';`): ela não fica versionada no script.
 
 ### 4️⃣ Execução do Pipeline (Etapas 1 a 3)
 ```bash
@@ -268,11 +269,54 @@ O desenvolvimento segue um roadmap de **14 dias** dividido em 4 frentes paraleli
 
 ## 🔍 Acesso Somente Leitura ao Banco (30+ Dias de Dados)
 
-* **Host:** `postgresql://bussola_reader.ngizendayakwahhruhwg:y$N5ynXPj2yN4M_RjTEmaXc6@aws-1-sa-east-1.pooler.supabase.com:6543/postgres`
-* **Port:** `6543` 
-* **Database:** `postgres`
-* **User (Read-Only):** `bussola_reader` 
-* **Password:** `y$N5ynXPj2yN4M_RjTEmaXc6`
+> 🔓 **Credencial pública de propósito, fornecida para avaliação.** O usuário `bussola_reader` só tem `SELECT` nas 6 tabelas do Star Schema, não pode escrever nem criar objetos, não enxerga os schemas internos do Supabase e tem consultas limitadas a 15 s e até 10 conexões simultâneas. As permissões estão versionadas em [`sql/02_bussola_reader.sql`](./sql/02_bussola_reader.sql).
+
+| Campo | Valor |
+| :--- | :--- |
+| **Host** | `aws-1-sa-east-1.pooler.supabase.com` |
+| **Port** | `6543` |
+| **Database** | `postgres` |
+| **User** | `bussola_reader.ngizendayakwahhruhwg` *(usuário `bussola_reader` + ID do projeto, formato exigido pelo pooler do Supabase)* |
+| **Password** | `y$N5ynXPj2yN4M_RjTEmaXc6` |
+| **SSL** | `require` |
+
+**String de conexão (pronta para copiar):**
+```text
+postgresql://bussola_reader.ngizendayakwahhruhwg:y$N5ynXPj2yN4M_RjTEmaXc6@aws-1-sa-east-1.pooler.supabase.com:6543/postgres?sslmode=require
+```
+
+Funciona em `psql`, DBeaver, pgAdmin, DataGrip ou qualquer cliente PostgreSQL. Tabelas disponíveis: `dim_partidos`, `dim_deputados`, `dim_tempo`, `fato_proposicoes`, `fato_votacoes` e `fato_despesas`.
+
+### Consultas para conferir a entrega
+
+```sql
+-- 1. Volume e período coberto (30+ dias)
+SELECT
+    (SELECT COUNT(*) FROM fato_proposicoes)                               AS proposicoes,
+    (SELECT COUNT(*) FROM fato_proposicoes WHERE tema_ia IS NOT NULL)     AS classificadas_ia,
+    (SELECT COUNT(*) FROM fato_proposicoes WHERE resumo_executivo IS NOT NULL) AS com_resumo,
+    (SELECT COUNT(*) FROM fato_proposicoes WHERE notificado_telegram)     AS alertas_enviados,
+    (SELECT COUNT(*) FROM fato_votacoes)                                  AS votacoes,
+    (SELECT COUNT(*) FROM fato_despesas)                                  AS despesas,
+    (SELECT MIN(data_apresentacao)::date FROM fato_proposicoes)           AS data_inicial,
+    (SELECT MAX(data_apresentacao)::date FROM fato_proposicoes)           AS data_final;
+
+-- 2. Distribuição por tema (classificação por embeddings)
+SELECT tema_ia, COUNT(*) AS proposicoes, BOOL_OR(is_tema_critico) AS critico
+FROM fato_proposicoes
+WHERE tema_ia IS NOT NULL
+GROUP BY tema_ia
+ORDER BY proposicoes DESC;
+
+-- 3. Últimos resumos executivos gerados pelo gpt-4o-mini
+SELECT sigla_tipo, numero, ano, tema_ia, notificado_telegram, resumo_executivo
+FROM fato_proposicoes
+WHERE resumo_executivo IS NOT NULL
+ORDER BY data_apresentacao DESC NULLS LAST
+LIMIT 5;
+```
+
+> Após o período de avaliação, o acesso será encerrado (`ALTER ROLE bussola_reader NOLOGIN;`) ou a senha trocada.
 
 ---
 
