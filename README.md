@@ -268,11 +268,11 @@ O desenvolvimento segue um roadmap de **14 dias** dividido em 4 frentes paraleli
 
 ## 🔍 Acesso Somente Leitura ao Banco (30+ Dias de Dados)
 
-* **Host:** `<PREENCHER_HOST_SUPABASE>`
-* **Port:** `6543` (ou `5432`)
+* **Host:** `postgresql://bussola_reader.ngizendayakwahhruhwg:y$N5ynXPj2yN4M_RjTEmaXc6@aws-1-sa-east-1.pooler.supabase.com:6543/postgres`
+* **Port:** `6543` 
 * **Database:** `postgres`
-* **User (Read-Only):** `bussola_reader` *(criado no banco; validar permissões de leitura antes da distribuição)*
-* **Password:** `<PREENCHER_SENHA_LEITURA>`
+* **User (Read-Only):** `bussola_reader` 
+* **Password:** `y$N5ynXPj2yN4M_RjTEmaXc6`
 
 ---
 
