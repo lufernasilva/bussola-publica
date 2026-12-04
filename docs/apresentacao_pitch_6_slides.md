@@ -110,7 +110,7 @@
 **Tópicos visuais — Limitações mapeadas**
 - **Ambiguidade de embeddings**: em amostra de 60 PLs, ~3 de cada 4 temas corretos (ex.: "terreiros de matriz africana" → Saúde Pública)
 - **Substitutivos com `numero = 0`** aparecem como "2/0"
-- **DDL desalinhado**: colunas `uri` e `atualizado_em` existem no banco, mas não nos scripts de `sql/`
+- **Banco divergente dos scripts** *(resolvido em 04/12)*: uma chave estrangeira não prevista em `fato_votacoes` interrompeu a carga diária quando a Câmara votou uma proposição antiga. O `sql/03_alinhar_ddl.sql` corrige o banco e é aplicado a cada carga
 - **n8n local** depende do computador ligado às 06h
 
 **Sugestão visual:** duas colunas "✅ Boas práticas" × "⚠️ Limitação conhecida → mitigação" e, abaixo, o print `docs/supabase_amostra_resumos.png` com as 5 proposições mais recentes que têm resumo. Ele mostra, com dados reais:
@@ -120,7 +120,7 @@
 - **Confiança**: similaridades entre 0,40 e 0,56, o que justifica o limiar mínimo proposto no slide 6.
 
 **Roteiro de fala (~45 s)**
-> "Sobre governança. Trabalhamos com Git-flow: ninguém commita direto na main, tudo passa por pull request revisado. Cada camada do pipeline é idempotente, então podemos rodar quantas vezes quisermos sem duplicar dado, sem pagar a IA duas vezes e sem repetir alerta. Credenciais ficam fora do repositório, e o acesso para avaliação é feito por um usuário somente leitura, o bussola_reader. Também queremos ser transparentes sobre o que não está perfeito: em uma amostra manual, cerca de três em cada quatro temas estavam corretos; substitutivos chegam da API sem número, como o SBT 2/0 que aparece neste print do banco; dois campos ainda não estão nos scripts SQL; e a versão local do n8n depende de um computador ligado. O mesmo print mostra a idempotência funcionando: o que já foi enviado fica marcado como notificado."
+> "Sobre governança. Trabalhamos com Git-flow: ninguém commita direto na main, tudo passa por pull request revisado. Cada camada do pipeline é idempotente, então podemos rodar quantas vezes quisermos sem duplicar dado, sem pagar a IA duas vezes e sem repetir alerta. Credenciais ficam fora do repositório, e o acesso para avaliação é feito por um usuário somente leitura, o bussola_reader. Também queremos ser transparentes sobre o que não está perfeito: em uma amostra manual, cerca de três em cada quatro temas estavam corretos; substitutivos chegam da API sem número, como o SBT 2/0 que aparece neste print do banco; uma divergência entre o banco e os scripts SQL chegou a parar a carga do dia 4 e já foi corrigida com um script versionado que roda a cada carga; e a versão local do n8n depende de um computador ligado. O mesmo print mostra a idempotência funcionando: o que já foi enviado fica marcado como notificado."
 
 ---
 
@@ -137,7 +137,7 @@
 2. **Operação 100% em nuvem**
    - GitHub Actions roda `main.py` às 04h (já versionado em `.github/workflows/pipeline_diario.yml`)
    - n8n Cloud dispara os alertas às 06h (`n8n/workflow_alertas_telegram_cloud.json`)
-   - Gerar `sql/03_*.sql` para alinhar o DDL ao banco real
+   - Um único agendador ativo: desligar o n8n local depois de migrar os alertas para a nuvem
 3. **Evolução funcional**
    - Resumo semanal executivo por e-mail com as 5 proposições mais relevantes
    - Alertas personalizados: cada cliente escolhe seus temas
@@ -147,7 +147,7 @@
 **Sugestão visual:** roadmap horizontal em 3 colunas (Curto prazo: precisão · Médio: nuvem contínua · Produto: personalização), fechando com o call-to-action. Na coluna de precisão, o contraste 0,38 × 0,53 em destaque.
 
 **Roteiro de fala (~45 s)**
-> "Para fechar, os próximos passos. Primeiro, precisão, e os dados já mostram o caminho: o PL 5892, sobre cigarros eletrônicos, entrou em Tecnologia por causa da expressão 'dispositivos eletrônicos', com similaridade de 0,38; já o PL 5988, sobre algoritmos de redes sociais, teve 0,53. Um limiar mínimo de 0,40 mandaria para revisão 17 dos 98 alertas, justamente os de menor confiança. Segundo, operação contínua: o pipeline no GitHub Actions e o workflow para o n8n Cloud já estão versionados; falta adotá-los como padrão. Terceiro, produto: resumo semanal por e-mail com as cinco proposições mais relevantes e alertas personalizados por cliente. Obrigado, e ficamos à disposição para perguntas."
+> "Para fechar, os próximos passos. Primeiro, precisão, e os dados já mostram o caminho: o PL 5892, sobre cigarros eletrônicos, entrou em Tecnologia por causa da expressão 'dispositivos eletrônicos', com similaridade de 0,38; já o PL 5988, sobre algoritmos de redes sociais, teve 0,53. Um limiar mínimo de 0,40 mandaria para revisão 17 dos 98 alertas, justamente os de menor confiança. Segundo, operação contínua: o pipeline já roda todo dia no GitHub Actions e o workflow do n8n Cloud está versionado; falta desligar a versão local. Terceiro, produto: resumo semanal por e-mail com as cinco proposições mais relevantes e alertas personalizados por cliente. Obrigado, e ficamos à disposição para perguntas."
 
 ---
 
