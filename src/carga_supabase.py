@@ -288,6 +288,26 @@ def salvar_votacoes(cursor, lista_de_votacoes):
     for votacao in lista_de_votacoes:
         votacao["data_votacao"] = deixar_so_a_data(votacao["data_votacao"])
 
+    # A Câmara vota hoje projetos apresentados antes da janela de 30 dias da
+    # Etapa 1, e esses projetos não estão em fato_proposicoes. Sem este cuidado,
+    # a chave estrangeira derruba a carga inteira. A votação é gravada mesmo
+    # assim, só que sem o vínculo (id_proposicao = NULL, a coluna aceita nulo).
+    # Roda depois de salvar_proposicoes, então já enxerga as proposições novas.
+    cursor.execute("SELECT id_proposicao FROM fato_proposicoes")
+    proposicoes_no_banco = {linha[0] for linha in cursor.fetchall()}
+    sem_proposicao_no_banco = set()
+    votacoes_desvinculadas = 0
+    for votacao in lista_de_votacoes:
+        id_proposicao = votacao.get("id_proposicao")
+        if id_proposicao is not None and id_proposicao not in proposicoes_no_banco:
+            sem_proposicao_no_banco.add(id_proposicao)
+            votacao["id_proposicao"] = None
+            votacoes_desvinculadas += 1
+    if sem_proposicao_no_banco:
+        print(f"  AVISO: {votacoes_desvinculadas} votação(ões) de {len(sem_proposicao_no_banco)} proposição(ões) "
+              f"apresentadas antes da janela de extração foram gravadas sem id_proposicao. "
+              f"Ex.: {sorted(sem_proposicao_no_banco)[:5]}")
+
     comando_upsert = """
         INSERT INTO fato_votacoes
             (id_votacao, id_proposicao, data_votacao, descricao, aprovacao)
