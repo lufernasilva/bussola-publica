@@ -11,7 +11,7 @@ ETAPAS = [
 ]
 
 for nome, script in ETAPAS:
-    print(f"\n### {nome}")
+    print(f"\n### {nome}", flush=True)  # flush: mantém a ordem do log no GitHub Actions
     resultado = subprocess.run([sys.executable, str(script)], cwd=PASTA_RAIZ)
     if resultado.returncode != 0:        # 0 = deu certo; qualquer outro número = erro
         print(f"{nome} falhou. As próximas etapas não serão executadas.")

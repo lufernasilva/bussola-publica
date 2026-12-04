@@ -21,6 +21,9 @@ PASTA_SILVER = PASTA_RAIZ_DO_PROJETO / "data" / "silver"
 # Arquivo SQL que cria/completa as tabelas da Etapa 2
 ARQUIVO_SQL_ETAPA_2 = PASTA_RAIZ_DO_PROJETO / "sql" / "01_etapa2_supabase.sql"
 
+# Arquivo SQL que alinha os scripts ao banco real (ex.: remove a FK de votações)
+ARQUIVO_SQL_ALINHAMENTO = PASTA_RAIZ_DO_PROJETO / "sql" / "03_alinhar_ddl.sql"
+
 # Quantas linhas mandamos ao Supabase em cada "pacote".
 LINHAS_POR_PACOTE = 1000
 
@@ -185,9 +188,9 @@ def preparar_tabelas(conexao):
     Os comandos usam "IF NOT EXISTS", então rodar de novo não apaga nada.
     O commit() no final confirma essas mudanças de estrutura antes da carga.
     """
-    comandos_sql = ARQUIVO_SQL_ETAPA_2.read_text(encoding="utf-8")
     with conexao.cursor() as cursor:
-        cursor.execute(comandos_sql)
+        for arquivo_sql in (ARQUIVO_SQL_ETAPA_2, ARQUIVO_SQL_ALINHAMENTO):
+            cursor.execute(arquivo_sql.read_text(encoding="utf-8"))
     conexao.commit()
     print("Tabelas verificadas/criadas.")
 

@@ -71,7 +71,8 @@ bussola-publica/
 ├── sql/                         # Scripts DDL e migrations incrementais do Supabase
 │   ├── 00_fase0_init.sql        # Schema base (Fase 0)
 │   ├── 01_etapa2_supabase.sql   # Expansão DW (dim_tempo, fato_votacoes, fato_despesas, colunas de IA e alertas)
-│   └── 02_bussola_reader.sql    # Usuário somente leitura para avaliação (permissões, RLS e limites)
+│   ├── 02_bussola_reader.sql    # Usuário somente leitura para avaliação (permissões, RLS e limites)
+│   └── 03_alinhar_ddl.sql       # Alinha os scripts ao banco real (aplicado pela própria carga)
 ├── src/
 │   ├── etl_camara.py            # Etapa 1: extração e padronização da API da Câmara
 │   ├── carga_supabase.py        # Etapa 2: carga incremental com UPSERT a partir de data/silver/
@@ -141,7 +142,7 @@ Edite o arquivo `.env` com suas credenciais reais (`DATABASE_URL`, `OPENAI_API_K
 > **Como descobrir o `TELEGRAM_CHAT_ID` de um grupo:** adicione o bot ao grupo, mencione `@bussola_publica_alerta_bot` em uma mensagem e abra `https://api.telegram.org/bot<SEU_TOKEN>/getUpdates`; o ID negativo do supergrupo está em `message.chat.id` (no projeto: `-1005783137024`).
 
 ### 3️⃣ Inicialização do Banco de Dados
-Execute os scripts da pasta `sql/` em ordem numérica no **SQL Editor** do Supabase (`00_fase0_init.sql`, `01_etapa2_supabase.sql` e `02_bussola_reader.sql`) para criar as tabelas dimensão, tabelas fato, colunas de IA/alertas e o usuário somente leitura. Depois de rodar o `02`, defina a senha do `bussola_reader` direto no SQL Editor (`ALTER ROLE bussola_reader PASSWORD '...';`): ela não fica versionada no script.
+Execute os scripts da pasta `sql/` em ordem numérica no **SQL Editor** do Supabase (`00_fase0_init.sql`, `01_etapa2_supabase.sql`, `02_bussola_reader.sql` e `03_alinhar_ddl.sql`; o `01` e o `03` também são aplicados automaticamente a cada carga) para criar as tabelas dimensão, tabelas fato, colunas de IA/alertas e o usuário somente leitura. Depois de rodar o `02`, defina a senha do `bussola_reader` direto no SQL Editor (`ALTER ROLE bussola_reader PASSWORD '...';`): ela não fica versionada no script.
 
 ### 4️⃣ Execução do Pipeline (Etapas 1 a 3)
 ```bash
@@ -343,7 +344,7 @@ LIMIT 5;
 
 * **Erros pontuais de classificação**: em uma amostra de 60 projetos de lei, ~3 em cada 4 temas estavam corretos. Exemplos de erro: "reconhecimento de terreiros de matriz africana" caiu em Saúde Pública (a ementa fala em "promoção da saúde comunitária"). Próximo passo: reforçar as descrições dos temas (Educação e Trabalho aparecem pouco) e usar um limite mínimo de similaridade antes de marcar como crítico. Nas 711 críticas, a similaridade vai de 0,26 a 0,74 (mediana 0,47). Um limiar de 0,40 deixaria para revisão 17 dos 98 alertas possíveis, como o PL 5892/2026 (cigarros eletrônicos → Tecnologia e IA, 0,38), e manteria casos claros como o PL 5988/2026 (algoritmos de redes sociais, 0,53).
 * **Substitutivos sem número**: a API traz `numero = 0` para substitutivos, que aparecem como "2/0".
-* **Scripts SQL x banco real**: as colunas `uri` e `atualizado_em` existem no banco, mas não estão nos scripts de `sql/`. Vale gerar um `sql/03_*.sql` para alinhar (o `02` é o do usuário somente leitura).
+* **Scripts SQL x banco real** *(resolvido)*: o banco tinha uma chave estrangeira em `fato_votacoes.id_proposicao` que o desenho não previa e as colunas `uri` e `atualizado_em` fora dos scripts. Em 04/12/2026 a FK derrubou a carga diária quando a Câmara votou uma proposição antiga (fora da janela extraída). O `sql/03_alinhar_ddl.sql` remove a FK e registra as colunas, e a Etapa 2 o aplica a cada execução.
 * **n8n local**: o agendamento depende do computador ligado às 06h. Alternativa já disponível: GitHub Actions para o Python + n8n Cloud para os alertas (seção 5 de "Como Rodar").
 * **Ignore SSL Issues**: aceito para o projeto acadêmico; em produção, o certificado do Supabase deve ser configurado como confiável.
 * **Produto**: resumo semanal por e-mail com as 5 proposições mais relevantes e alertas por cliente (cada cliente escolhe seus temas).
