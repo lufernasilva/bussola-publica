@@ -107,19 +107,20 @@ NOTAS = [  # mesmo texto do roteiro em docs/apresentacao_pitch_6_slides.md
     'Credenciais ficam fora do repositório, e o acesso para avaliação é feito por um usuário '
     'somente leitura, o bussola_reader. Também queremos ser transparentes sobre o que não está '
     'perfeito: em uma amostra manual, cerca de três em cada quatro temas estavam corretos; '
-    'substitutivos chegam da API sem número, como o SBT 2/0 que aparece neste print do banco; '
-    'dois campos ainda não estão nos scripts SQL; e a versão local do n8n depende de um '
-    'computador ligado. O mesmo print mostra a idempotência funcionando: o que já foi enviado '
-    'fica marcado como notificado.',
+    'substitutivos chegam da API sem número, como o SBT 2/0 que aparece neste print do banco; uma'
+    ' divergência entre o banco e os scripts SQL chegou a parar a carga do dia 4 e já foi '
+    'corrigida com um script versionado que roda a cada carga; e a versão local do n8n depende de'
+    ' um computador ligado. O mesmo print mostra a idempotência funcionando: o que já foi enviado'
+    ' fica marcado como notificado.',
 
     'Para fechar, os próximos passos. Primeiro, precisão, e os dados já mostram o caminho: o PL '
     "5892, sobre cigarros eletrônicos, entrou em Tecnologia por causa da expressão 'dispositivos "
     "eletrônicos', com similaridade de 0,38; já o PL 5988, sobre algoritmos de redes sociais, "
     'teve 0,53. Um limiar mínimo de 0,40 mandaria para revisão 17 dos 98 alertas, justamente os '
-    'de menor confiança. Segundo, operação contínua: o pipeline no GitHub Actions e o workflow '
-    'para o n8n Cloud já estão versionados; falta adotá-los como padrão. Terceiro, produto: '
-    'resumo semanal por e-mail com as cinco proposições mais relevantes e alertas personalizados '
-    'por cliente. Obrigado, e ficamos à disposição para perguntas.',
+    'de menor confiança. Segundo, operação contínua: o pipeline já roda todo dia no GitHub '
+    'Actions e o workflow do n8n Cloud está versionado; falta desligar a versão local. Terceiro, '
+    'produto: resumo semanal por e-mail com as cinco proposições mais relevantes e alertas '
+    'personalizados por cliente. Obrigado, e ficamos à disposição para perguntas.',
 ]
 
 
@@ -501,8 +502,8 @@ def slide_5_governanca(prs):
         (1, "→ reforçar âncoras e limiar mínimo de similaridade"),
         [("Substitutivos com numero = 0 ", True), ("aparecem como \"2/0\"", False)],
         (1, "→ tratar na padronização (Silver)"),
-        [("DDL desalinhado: ", True), ("uri e atualizado_em fora de sql/", False)],
-        (1, "→ criar sql/03_*.sql"),
+        [("Banco × scripts SQL: ", True), ("FK não prevista parou a carga em 04/12", False)],
+        (1, "→ resolvido: sql/03 aplicado a cada carga ✓"),
         [("n8n local ", True), ("depende do computador ligado às 06h", False)],
         (1, "→ GitHub Actions + n8n Cloud (já versionados)"),
     ], tamanho=13, cor_marcador=AMBAR)
@@ -534,7 +535,7 @@ def slide_6_proximos(prs):
         ("2", "Operação 100% em nuvem", AZUL, [
             "GitHub Actions roda main.py às 04h (pipeline_diario.yml)",
             "n8n Cloud dispara os alertas às 06h (workflow_alertas_telegram_cloud.json)",
-            "sql/03_*.sql para alinhar o DDL ao banco",
+            "Um único agendador: desligar o n8n local",
         ]),
         ("3", "Evolução para produto", AMBAR, [
             "Resumo semanal executivo por e-mail com as 5 proposições mais relevantes",
