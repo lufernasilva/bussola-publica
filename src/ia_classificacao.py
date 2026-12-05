@@ -13,6 +13,7 @@ O que este script faz:
   6) Mostra quantos itens foram processados, tokens gastos e custo estimado.
 
 Como rodar (a partir da raiz do projeto):
+  python src/ia_classificacao.py --amostra-teste           # mede 10 e projeta o custo, NÃO grava nada
   python src/ia_classificacao.py --limite 10 --simulacao   # testa com 10, NÃO grava nada
   python src/ia_classificacao.py --limite 10               # classifica 10 e grava
   python src/ia_classificacao.py                           # processa tudo o que falta
@@ -180,6 +181,7 @@ class ContadorDeCusto:
 
     def __init__(self):
         self.tokens_embedding = 0
+        self.tokens_embedding_temas = 0   # parte fixa (15 temas), fora da média por proposição
         self.tokens_resumo_entrada = 0
         self.tokens_resumo_saida = 0
         self.chamadas_resumo = 0
@@ -197,6 +199,32 @@ class ContadorDeCusto:
         print(f"  Tokens de resumo (saída):     {self.tokens_resumo_saida:>10,}")
         print(f"  Resumos gerados:              {self.chamadas_resumo:>10,}")
         print(f"  Custo estimado:               US$ {self.custo_em_dolares():.6f}")
+
+    def projetar(self, classificadas, resumidas, alvos):
+        """
+        Teste antes de escalar: usa a média de tokens medida nesta execução
+        para projetar o custo de rodar `alvos` proposições (ex.: 1.000).
+        """
+        if not classificadas:
+            return
+        tokens_por_ementa = (self.tokens_embedding - self.tokens_embedding_temas) / classificadas
+        custo_embedding_por_item = tokens_por_ementa * PRECO_EMBEDDING_POR_MILHAO / 1_000_000
+        taxa_critica = resumidas / classificadas
+        custo_por_resumo = 0.0
+        print(f"  Proposições medidas:          {classificadas:>10,}")
+        print(f"  Tokens de embedding/ementa:   {tokens_por_ementa:>13,.1f}")
+        if resumidas:
+            entrada = self.tokens_resumo_entrada / resumidas
+            saida = self.tokens_resumo_saida / resumidas
+            custo_por_resumo = (entrada * PRECO_RESUMO_ENTRADA_POR_MILHAO
+                                + saida * PRECO_RESUMO_SAIDA_POR_MILHAO) / 1_000_000
+            print(f"  Tokens por resumo:            {entrada:>8,.1f} entrada + {saida:,.1f} saída")
+        print(f"  Taxa de temas críticos:       {taxa_critica:>12.1%}  (só essas chamam o gpt-4o-mini)")
+        for rotulo, quantidade in alvos:
+            embedding = quantidade * custo_embedding_por_item
+            resumo = quantidade * taxa_critica * custo_por_resumo
+            print(f"  Projeção para {rotulo:<16} US$ {embedding + resumo:.6f}"
+                  f"  (embedding US$ {embedding:.6f} + resumos US$ {resumo:.6f})")
 
 
 # ===========================================================================
@@ -290,6 +318,32 @@ def buscar_proposicoes_sem_tema(cursor, limite):
     return [dict(zip(colunas, linha)) for linha in cursor.fetchall()]
 
 
+def buscar_amostra_teste(cursor, limite):
+    """
+    Amostra fixa de proposições com ementa, JÁ classificadas ou não, para o
+    teste de custo (--amostra-teste). A ordem por md5 do id é "aleatória" mas
+    sempre a mesma: rodar de novo mede as mesmas proposições.
+    """
+    cursor.execute(
+        """
+        SELECT id_proposicao, sigla_tipo, numero, ano, ementa
+        FROM fato_proposicoes
+        WHERE ementa IS NOT NULL
+          AND TRIM(ementa) <> ''
+        ORDER BY md5(id_proposicao::text)
+        LIMIT %s
+        """,
+        (limite,),
+    )
+    colunas = [c.name for c in cursor.description]
+    return [dict(zip(colunas, linha)) for linha in cursor.fetchall()]
+
+
+def contar_proposicoes_com_ementa(cursor):
+    cursor.execute("SELECT COUNT(*) FROM fato_proposicoes WHERE ementa IS NOT NULL AND TRIM(ementa) <> ''")
+    return cursor.fetchone()[0]
+
+
 def buscar_criticas_sem_resumo(cursor, limite):
     """Proposições de tema crítico que ainda não têm resumo executivo."""
     cursor.execute(
@@ -347,16 +401,22 @@ def gravar_resumo(cursor, id_proposicao, resumo):
 # PARTE 4 — AS DUAS FASES
 # ===========================================================================
 
-def fase_classificacao(conexao, cliente, contador, limite, simulacao):
+def fase_classificacao(conexao, cliente, contador, limite, simulacao, amostra_teste=False):
     """Classifica as proposições sem tema. Devolve a lista classificada."""
     with conexao.cursor() as cursor:
-        proposicoes = buscar_proposicoes_sem_tema(cursor, limite)
-    print(f"  Proposições sem tema encontradas: {len(proposicoes)}")
+        if amostra_teste:
+            proposicoes = buscar_amostra_teste(cursor, limite)
+            print(f"  Amostra de teste (já classificadas ou não): {len(proposicoes)}")
+        else:
+            proposicoes = buscar_proposicoes_sem_tema(cursor, limite)
+            print(f"  Proposições sem tema encontradas: {len(proposicoes)}")
     if not proposicoes:
         return []
 
     # Os 15 temas custam poucos tokens; geramos de novo a cada execução.
+    antes = contador.tokens_embedding
     vetores_dos_temas = gerar_embeddings(cliente, [t["descricao"] for t in TEMAS], contador)
+    contador.tokens_embedding_temas += contador.tokens_embedding - antes
 
     # Processamos em lotes e gravamos (commit) a cada lote: se cair no meio,
     # o que já foi feito fica salvo e não é pago de novo.
@@ -433,7 +493,15 @@ def ler_opcoes():
                         help="chama a IA mas NÃO grava nada no banco")
     parser.add_argument("--sem-resumo", action="store_true",
                         help="só classifica, não chama o gpt-4o-mini")
-    return parser.parse_args()
+    parser.add_argument("--amostra-teste", action="store_true",
+                        help="teste de custo: mede N proposições (padrão 10) já classificadas "
+                             "ou não, SEM gravar, e projeta o custo para 1.000 e para a base")
+    opcoes = parser.parse_args()
+    if opcoes.amostra_teste:
+        opcoes.simulacao = True             # o teste nunca grava nada
+        if opcoes.limite is None:
+            opcoes.limite = 10
+    return opcoes
 
 
 def main():
@@ -453,8 +521,12 @@ def main():
     try:
         print("\n[1/2] Classificando por embeddings...")
         classificadas = fase_classificacao(
-            conexao, cliente, contador, opcoes.limite, opcoes.simulacao
+            conexao, cliente, contador, opcoes.limite, opcoes.simulacao, opcoes.amostra_teste
         )
+        total_da_base = 0
+        if opcoes.simulacao:
+            with conexao.cursor() as cursor:
+                total_da_base = contar_proposicoes_com_ementa(cursor)
 
         resumidas = []
         if opcoes.sem_resumo:
@@ -473,6 +545,12 @@ def main():
         conexao.close()
         print("\nConsumo desta execução:")
         contador.mostrar()
+
+    if opcoes.simulacao and classificadas:
+        print("\nProjeção de custo (média medida nesta execução):")
+        contador.projetar(len(classificadas), len(resumidas),
+                          [("1.000 proposições", 1000),
+                           (f"a base ({total_da_base:,})", total_da_base)])
 
     mostrar_amostra(classificadas, resumidas)
 
