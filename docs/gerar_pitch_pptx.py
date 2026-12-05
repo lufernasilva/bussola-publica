@@ -543,7 +543,7 @@ def slide_6_proximos(prs):
             "Reforçar âncoras dos temas (Educação e Trabalho aparecem pouco)",
         ]),
         ("2", "Operação 100% em nuvem", AZUL, [
-            "GitHub Actions roda main.py às 04h (pipeline_diario.yml)",
+            "GitHub Actions roda main.py às 03h23, com reserva às 05h23",
             "n8n Cloud dispara os alertas às 06h (workflow_alertas_telegram_cloud.json)",
             "Um único agendador: desligar o n8n local",
         ]),

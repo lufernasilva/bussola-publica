@@ -15,9 +15,12 @@ name: Pipeline diário
 
 on:
   schedule:
-    # 07:00 UTC = 04:00 em Brasília. O GitHub pode atrasar o início em horários
-    # cheios, então a folga até os alertas das 06h é proposital.
-    - cron: "0 7 * * *"
+    # O GitHub atrasa ou descarta agendamentos em horários de pico, sobretudo na
+    # hora cheia (em 04/12 a execução das 04h começou às 12h28; em 05/12 não
+    # saiu). Por isso: minuto quebrado e um horário de reserva. Rodar duas vezes
+    # é seguro: o UPSERT não duplica e a IA só processa o que ainda não tem tema.
+    - cron: "23 6 * * *"   # 06:23 UTC = 03h23 em Brasília
+    - cron: "23 8 * * *"   # 08:23 UTC = 05h23, reserva antes dos alertas das 06h
   workflow_dispatch: {}   # botão "Run workflow" para rodar manualmente
 
 concurrency:

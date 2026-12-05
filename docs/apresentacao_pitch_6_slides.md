@@ -138,7 +138,7 @@
    - Caso real: PL 5892/2026 (cigarros eletrônicos) caiu em Tecnologia e IA com similaridade **0,38**, por causa de "dispositivos eletrônicos". Já o PL 5988/2026 (algoritmos de redes sociais) teve **0,53**
    - Reforçar as âncoras semânticas dos temas (Educação e Trabalho aparecem pouco)
 2. **Operação 100% em nuvem**
-   - GitHub Actions roda `main.py` às 04h (já versionado em `.github/workflows/pipeline_diario.yml`)
+   - GitHub Actions roda `main.py` às 03h23, com reserva às 05h23, porque o GitHub atrasa crons na hora cheia (`.github/workflows/pipeline_diario.yml`)
    - n8n Cloud dispara os alertas às 06h (`n8n/workflow_alertas_telegram_cloud.json`)
    - Um único agendador ativo: desligar o n8n local depois de migrar os alertas para a nuvem
 3. **Evolução funcional**

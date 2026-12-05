@@ -62,7 +62,7 @@ bussola-publica/
 │   ├── Bussola_Publica_Pitch.pptx      # Apresentação pronta (gerada por gerar_pitch_pptx.py)
 │   └── gerar_pitch_pptx.py             # Gera o .pptx com python-pptx
 ├── .github/workflows/
-│   └── pipeline_diario.yml      # GitHub Actions: roda main.py todo dia às 04h (Brasília)
+│   └── pipeline_diario.yml      # GitHub Actions: roda main.py todo dia às 03h23, com reserva às 05h23 (Brasília)
 ├── n8n/
 │   ├── workflow_alertas_telegram.json  # Workflow exportado (agendamento 06h + alertas)
 │   ├── workflow_alertas_telegram_cloud.json  # Versão para n8n Cloud: só os alertas das 06h
@@ -168,7 +168,7 @@ Ao final, o script mostra quantos itens foram processados, os tokens gastos e o 
 ### 5️⃣ Automação na nuvem: GitHub Actions + n8n Cloud (Etapa 4)
 Nesta opção, nada depende de um computador ligado:
 
-* **Pipeline (Etapas 1 a 3):** o [`.github/workflows/pipeline_diario.yml`](./.github/workflows/pipeline_diario.yml) roda `python main.py` todo dia às **04h** (horário de Brasília) nos servidores do GitHub. A folga existe porque o GitHub pode atrasar agendamentos em horários cheios.
+* **Pipeline (Etapas 1 a 3):** o [`.github/workflows/pipeline_diario.yml`](./.github/workflows/pipeline_diario.yml) roda `python main.py` todo dia às **03h23**, com uma reserva às **05h23** (horário de Brasília), nos servidores do GitHub. O minuto quebrado e a reserva existem porque o GitHub atrasa ou descarta agendamentos em horários de pico; rodar duas vezes é seguro, porque o `UPSERT` não duplica e a IA só processa o que ainda não foi classificado.
   1. Em **Settings → Secrets and variables → Actions**, cadastre os secrets `DATABASE_URL` e `OPENAI_API_KEY`.
   2. Em **Actions → Pipeline diário → Run workflow**, rode uma vez manualmente para testar.
 
@@ -383,7 +383,7 @@ A projeção feita com 10 proposições (US$ 0,061) bate com o gasto real confir
 * **Erros pontuais de classificação**: em uma amostra de 60 projetos de lei, ~3 em cada 4 temas estavam corretos. Exemplos de erro: "reconhecimento de terreiros de matriz africana" caiu em Saúde Pública (a ementa fala em "promoção da saúde comunitária"). Próximo passo: reforçar as descrições dos temas (Educação e Trabalho aparecem pouco) e usar um limite mínimo de similaridade antes de marcar como crítico. Nas críticas, a similaridade vai de 0,26 a 0,74 (mediana 0,46). Na análise de 01/12, um limiar de 0,40 deixaria para revisão 17 dos 98 alertas possíveis na época, como o PL 5892/2026 (cigarros eletrônicos → Tecnologia e IA, 0,38), e manteria casos claros como o PL 5988/2026 (algoritmos de redes sociais, 0,53).
 * **Substitutivos sem ano**: a API traz `ano = 0` para substitutivos (com numeração própria), que aparecem como "1/0".
 * **Scripts SQL x banco real** *(resolvido)*: o banco tinha uma chave estrangeira em `fato_votacoes.id_proposicao` que o desenho não previa e as colunas `uri` e `atualizado_em` fora dos scripts. Em 04/12/2026 a FK derrubou a carga diária quando a Câmara votou uma proposição antiga (fora da janela extraída). O `sql/03_alinhar_ddl.sql` remove a FK e registra as colunas, e a Etapa 2 o aplica a cada execução.
-* **Atraso do agendamento no GitHub Actions**: o GitHub não garante o horário do cron. Em 04/12 a execução marcada para 04h começou às 12h28 ([print](./docs/github_actions_execucoes.png)), e em 05/12 ainda não tinha começado às 08h. Os alertas das 06h não dependem disso (enviam o que já está na fila), mas proposições novas podem chegar ao Telegram um dia depois. Próximo passo: disparar o pipeline pelo n8n Cloud ou agendar um segundo horário de reserva.
+* **Atraso do agendamento no GitHub Actions**: o GitHub não garante o horário do cron. Em 04/12 a execução marcada para 04h começou às 12h28 ([print](./docs/github_actions_execucoes.png)), e em 05/12 não tinha começado até as 08h45, quando o pipeline foi rodado à mão. Os alertas das 06h não dependem disso (enviam o que já está na fila), mas proposições novas podem chegar ao Telegram um dia depois. Mitigação aplicada em 05/12: o cron saiu da hora cheia (03h23) e ganhou uma reserva às 05h23, antes dos alertas. Se ainda falhar, o próximo passo é o n8n Cloud disparar o pipeline pela API do GitHub.
 * **n8n local**: o agendamento depende do computador ligado às 06h. Alternativa já disponível: GitHub Actions para o Python + n8n Cloud para os alertas (seção 5 de "Como Rodar").
 * **Ignore SSL Issues**: aceito para o projeto acadêmico; em produção, o certificado do Supabase deve ser configurado como confiável.
 * **Produto**: resumo semanal por e-mail com as 5 proposições mais relevantes e alertas por cliente (cada cliente escolhe seus temas).
