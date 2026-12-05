@@ -118,7 +118,7 @@ bussola-publica/
 * **Python 3.10+** e **Git** instalados.
 * **Node.js 22** (para o n8n; versões mais novas, como a 26, ainda não têm binários prontos de dependências do n8n).
 * Acesso ao projeto **Supabase** (ou PostgreSQL compatível) com os scripts DDL da pasta `sql/` aplicados.
-* Chave da **OpenAI API** (Etapa 3) e bot do **Telegram** (`@bussola_publica_alerta_bot`) configurado no grupo **Bússola Pública - Alertas** (`CHAT_ID: -1005783137024`).
+* Chave da **OpenAI API** (Etapa 3) e bot do **Telegram** (`@bussola_publica_alerta_bot`) configurado no grupo **Bússola Pública - Alertas** (ID do grupo no `TELEGRAM_CHAT_ID` do `.env`).
 
 ### 2️⃣ Instalação e Configuração
 ```bash
@@ -141,7 +141,7 @@ cp .env.example .env
 ```
 Edite o arquivo `.env` com suas credenciais reais (`DATABASE_URL`, `OPENAI_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
 
-> **Como descobrir o `TELEGRAM_CHAT_ID` de um grupo:** adicione o bot ao grupo, mencione `@bussola_publica_alerta_bot` em uma mensagem e abra `https://api.telegram.org/bot<SEU_TOKEN>/getUpdates`; o ID negativo do supergrupo está em `message.chat.id` (no projeto: `-1005783137024`).
+> **Como descobrir o `TELEGRAM_CHAT_ID` de um grupo:** adicione o bot ao grupo, mencione `@bussola_publica_alerta_bot` em uma mensagem e abra `https://api.telegram.org/bot<SEU_TOKEN>/getUpdates`; o ID negativo do supergrupo está em `message.chat.id` (começa com `-100`).
 
 ### 3️⃣ Inicialização do Banco de Dados
 Execute os scripts da pasta `sql/` em ordem numérica no **SQL Editor** do Supabase (`00_fase0_init.sql`, `01_etapa2_supabase.sql`, `02_bussola_reader.sql` e `03_alinhar_ddl.sql`; o `01` e o `03` também são aplicados automaticamente a cada carga; o `04` é só de consulta, para auditar a entrega; o `05` marca o histórico como já notificado e só deve rodar depois da carga histórica) para criar as tabelas dimensão, tabelas fato, colunas de IA/alertas e o usuário somente leitura. Depois de rodar o `02`, defina a senha do `bussola_reader` direto no SQL Editor (`ALTER ROLE bussola_reader PASSWORD '...';`): ela não fica versionada no script.
@@ -172,7 +172,7 @@ Nesta opção, nada depende de um computador ligado:
 * **Alertas (Etapa 4):** o n8n Cloud não tem o nó *Execute Command*, então usa um workflow próprio, sem o passo do Python.
   1. Importe [`n8n/workflow_alertas_telegram_cloud.json`](./n8n/workflow_alertas_telegram_cloud.json) (*Workflows → Import from file*).
   2. Crie as credenciais **Postgres** e **Telegram API** como descrito abaixo e selecione-as nos nós.
-  3. No nó **Enviar alerta no Telegram**, preencha o `Chat ID` (`-1005783137024`, já que o n8n Cloud não lê variáveis de ambiente).
+  3. No nó **Enviar alerta no Telegram**, preencha o `Chat ID` com o mesmo valor do `TELEGRAM_CHAT_ID` do `.env` (o n8n Cloud não lê variáveis de ambiente).
   4. Teste pelo gatilho **"Testar só os alertas"** e clique em **Publish** para ativar o envio das 06h.
 
 > Use **só uma** das opções (nuvem ou n8n local) com o agendamento ativo, para o pipeline e os alertas não rodarem em dobro.
@@ -265,7 +265,7 @@ O desenvolvimento segue um roadmap de **14 dias** dividido em 4 frentes paraleli
 | **Integrante 1 — Tech Lead / Governança** | **Luiz Fernando** | Setup Fase 0 (Supabase, OpenAI, GitHub), revisões de PRs, apoio transversal e consolidação final (`README.md`, evidências e validação read-only). |
 | **Integrantes 2 e 3 — Engenharia de Dados (ETL & DW)** | **João Marcelo** *(Integrante 2)*<br>**Robson** *(Integrante 3)* | **Etapa 1:** Extração da API da Câmara, paginação e padronização (`notebooks/` e `src/etl_camara.py`).<br>**Etapa 2:** Expansão do DDL (`sql/01_etapa2_supabase.sql`), carga `UPSERT` a partir de `data/silver/` (`src/carga_supabase.py`), orquestrador `main.py` e usuário read-only (`bussola_reader` criado). |
 | **Integrantes 4 e 5 — IA & FinOps** | **Rayanne** *(Integrante 4)*<br>**Leonardo** *(Integrante 5)* | **Etapa 3:** `src/ia_classificacao.py` — embeddings (`text-embedding-3-small`) com 15 temas, resumos executivos (`gpt-4o-mini`) só para temas críticos, idempotência e log de tokens/custo. |
-| **Integrante 6 — Automação & Alertas** | **Camila** *(Integrante 6)* | **Etapa 4:** n8n self-hosted (`n8n/`), bot `@bussola_publica_alerta_bot` no grupo **Bússola Pública - Alertas** (`CHAT_ID: -1005783137024`), agendamento diário 06h e idempotência via `notificado_telegram`. |
+| **Integrante 6 — Automação & Alertas** | **Camila** *(Integrante 6)* | **Etapa 4:** n8n self-hosted (`n8n/`), bot `@bussola_publica_alerta_bot` no grupo **Bússola Pública - Alertas**, agendamento diário 06h e idempotência via `notificado_telegram`. |
 
 ### 🎯 Divisão da Etapa 5 (Carga Histórica & Entrega Final)
 
