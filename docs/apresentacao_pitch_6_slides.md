@@ -60,6 +60,7 @@
    - `text-embedding-3-small` em 100% das ementas + similaridade de cosseno contra **15 temas**
    - `gpt-4o-mini` gera resumo executivo de 3 linhas **só** para os 3 temas críticos
    - Idempotência: só processa `tema_ia IS NULL` / `resumo_executivo IS NULL`, commit a cada lote de 100
+   - Teste antes de escalar: 10 proposições medidas (US$ 0,000087) projetam US$ 0,061 para a base; o gasto real foi US$ 0,06 (`docs/teste_custo_10_proposicoes.txt`)
 3. **Orquestração & alertas**: n8n + Bot Telegram
    - Filtro: apenas `PL`, `PLP`, `PEC`, `MPV`; máximo 10 por execução
    - `notificado_telegram` marcado após cada envio: nunca repete alerta
@@ -67,7 +68,7 @@
 **Sugestão visual:** diagrama de fluxo da esquerda para a direita: API Câmara → ETL Python (Bronze/Silver) → Supabase Star Schema → Embeddings + cosseno → [crítico?] → gpt-4o-mini → n8n → Telegram, com as setas de retorno ao banco (gravação de tema/resumo e `UPDATE notificado_telegram = TRUE`), no mesmo fluxo do diagrama Mermaid do `README.md`.
 
 **Roteiro de fala (~45 s)**
-> "A arquitetura tem três blocos. Primeiro, coleta e carga: um ETL em Python pagina a API da Câmara e carrega um Star Schema no Supabase com UPSERT, ou seja, rodar de novo atualiza sem duplicar e sem apagar o trabalho da IA. Segundo, a camada de IA híbrida, que é o coração do FinOps: todas as ementas viram embeddings e são comparadas com 15 temas por similaridade de cosseno, o que é barato e determinístico. O modelo de linguagem, o gpt-4o-mini, só é chamado para os três temas críticos e gera um resumo de três linhas. Terceiro, o n8n busca esses resumos, filtra apenas projetos de verdade, como PL, PEC e medida provisória, envia no Telegram e marca a proposição como notificada para nunca repetir."
+> "A arquitetura tem três blocos. Primeiro, coleta e carga: um ETL em Python pagina a API da Câmara e carrega um Star Schema no Supabase com UPSERT, ou seja, rodar de novo atualiza sem duplicar e sem apagar o trabalho da IA. Segundo, a camada de IA híbrida, que é o coração do FinOps: todas as ementas viram embeddings e são comparadas com 15 temas por similaridade de cosseno, o que é barato e determinístico. O modelo de linguagem, o gpt-4o-mini, só é chamado para os três temas críticos e gera um resumo de três linhas. E antes de rodar na base inteira, medimos com dez proposições: a projeção deu seis centavos, exatamente o gasto real. Terceiro, o n8n busca esses resumos, filtra apenas projetos de verdade, como PL, PEC e medida provisória, envia no Telegram e marca a proposição como notificada para nunca repetir."
 
 ---
 

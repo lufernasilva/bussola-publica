@@ -1,0 +1,51 @@
+# Teste de custo com 10 proposições antes de escalar — executado em 04/12/2026 23:00 (America/Sao_Paulo)
+# Comando: python src/ia_classificacao.py --amostra-teste
+
+======================================================================
+Bússola Pública — Etapa 3: classificação temática e resumo com IA
+MODO SIMULAÇÃO: nada será gravado no banco.
+======================================================================
+Conectado em: aws-1-sa-east-1.pooler.supabase.com:6543/postgres
+
+[1/2] Classificando por embeddings...
+  Amostra de teste (já classificadas ou não): 10
+  Classificadas 10 de 10
+
+[2/2] Gerando resumos dos temas críticos...
+  Proposições críticas sem resumo: 1
+
+Consumo desta execução:
+  Tokens de embedding:               1,263
+  Tokens de resumo (entrada):          151
+  Tokens de resumo (saída):             65
+  Resumos gerados:                       1
+  Custo estimado:               US$ 0.000087
+
+Projeção de custo (média medida nesta execução):
+  Proposições medidas:                  10
+  Tokens de embedding/ementa:            36.7
+  Tokens por resumo:               151.0 entrada + 65.0 saída
+  Taxa de temas críticos:              10.0%  (só essas chamam o gpt-4o-mini)
+  Projeção para 1.000 proposições US$ 0.006899  (embedding US$ 0.000734 + resumos US$ 0.006165)
+  Projeção para a base (8,798)   US$ 0.060697  (embedding US$ 0.006458 + resumos US$ 0.054240)
+
+Amostra da classificação:
+          0.389  Comunicação e Radiodifusão             [SBT] Dispõe sobre a prevenção do abandono, dos maus-tratos e da exploração reprodutiva de cães 
+          0.568  Tramitação e Procedimentos Internos    [RPD] Requerimento de Inversão da Pauta - PL 4454/2019
+          0.460  Tramitação e Procedimentos Internos    [EMC-A] Emenda Adotada pela Comissão ao PL 6580/2013
+          0.440  Tramitação e Procedimentos Internos    [PRL] Parecer da Relatora, Dep. Maria Rosas (REPUBLIC-SP), pela aprovação.
+          0.580  Tramitação e Procedimentos Internos    [RPD] Votação Nominal do Requerimento de Retirada de Pauta - PL 215/2015-Requerimento de Retirad
+          0.572  Comunicação e Radiodifusão             [PDL] Aprova o ato que renova a concessão outorgada à TV Tocantins Ltda. para explorar serviço d
+          0.362  Comunicação e Radiodifusão             [DOC] Ofício SF nº 1595/2026, que comunica promulgação de decreto legislativo.
+  CRÍTICO 0.455  Saúde Pública                          [PL] Dispõe sobre o regime especial de organização da jornada de trabalho nos serviços de saúde
+          0.441  Tramitação e Procedimentos Internos    [EMC-A] Emenda Adotada pela Comissão ao PL 3888/2024
+          0.457  Tramitação e Procedimentos Internos    [PAR] Parecer da Comissão (CCOM) ao PL 2742/2025
+
+Amostra de resumos:
+
+  [PL 5830/2026] Saúde Pública
+    O PL 5830/2026 estabelece um regime especial para a organização da jornada de trabalho nos serviços de saúde.
+    O objetivo é adequar as condições de trabalho à realidade do setor, garantindo melhor atendimento à população.
+    A proposta pode impactar positivamente a eficiência dos serviços de saúde e a qualidade do atendimento.
+
+Concluído em 6.2 segundos.

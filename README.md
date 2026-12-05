@@ -155,6 +155,7 @@ python main.py
 python src/carga_supabase.py
 
 # Só a Etapa 3 (IA). Processa apenas o que ainda não foi classificado/resumido.
+python src/ia_classificacao.py --amostra-teste           # mede 10 e projeta o custo para 1.000 e para a base, NÃO grava
 python src/ia_classificacao.py --limite 10 --simulacao   # testa com 10, chama a IA mas NÃO grava
 python src/ia_classificacao.py --limite 10               # classifica e grava 10
 python src/ia_classificacao.py --sem-resumo              # só classifica, sem chamar o gpt-4o-mini
@@ -202,7 +203,7 @@ Depois, em `http://localhost:5678`:
 2. **Temas descritos por palavras-chave, não só pelo nome**: o vetor de cada tema é gerado a partir de uma descrição com termos típicos (ex.: Tributário → "ICMS, IPI, reforma tributária, isenção, alíquota…"). Isso aproxima o tema do vocabulário real das ementas.
 3. **Tema "Tramitação e Procedimentos Internos"**: ao explorar os dados, vimos que ~59% das proposições (5.197 de 8.798) são atos internos (pareceres, requerimentos de adiamento, votações nominais). Criar um tema para eles evita que esse ruído caia em temas críticos e gere alertas inúteis.
 4. **Resumo executivo seletivo (`gpt-4o-mini`)**: só proposições de **tema crítico** (`Tributário e Fiscal`, `Tecnologia e Inteligência Artificial`, `Saúde Pública`) chamam o LLM. Foram 763 resumos em vez de 8.798 (o LLM foi acionado em ~9% das proposições), mantendo o custo bem abaixo da meta de **US$ 0,50**.
-5. **Idempotência e FinOps na Etapa 3**: o script só busca linhas com `tema_ia IS NULL` (classificação) e `resumo_executivo IS NULL` (resumo), e grava em lotes de 100 com `commit` a cada lote. Se cair no meio, o que já foi pago fica salvo e nunca é reprocessado. A opção `--simulacao` permitiu testar com 10 e 60 proposições antes de rodar a base inteira.
+5. **Idempotência e FinOps na Etapa 3**: o script só busca linhas com `tema_ia IS NULL` (classificação) e `resumo_executivo IS NULL` (resumo), e grava em lotes de 100 com `commit` a cada lote. Se cair no meio, o que já foi pago fica salvo e nunca é reprocessado. A opção `--simulacao` permitiu testar com 10 e 60 proposições antes de rodar a base inteira; a opção `--amostra-teste` repete esse teste a qualquer momento e já imprime a projeção de custo (ver "Teste com 10 antes de escalar", em Métricas & FinOps).
 6. **Alertas só do que interessa ao cliente**: o n8n envia apenas proposições críticas com resumo dos tipos **PL, PLP, PEC e MPV** (111 das 763 críticas), no máximo 10 por dia. Emendas e substitutivos ficam no banco, mas não poluem o Telegram.
 7. **Idempotência nativa no banco (`notificado_telegram`)**: o n8n consulta só `is_tema_critico = TRUE AND notificado_telegram = FALSE` e marca a flag logo após cada envio, impedindo alertas duplicados.
 8. **Anti-spam do histórico**: as proposições críticas anteriores a 01/12 (dia em que os alertas diários começaram) foram marcadas como notificadas sem data de envio ([`sql/05_anti_spam_legado.sql`](./sql/05_anti_spam_legado.sql)). Assim o Telegram só recebe proposições novas, e `notificado_em` separa o que foi enviado de verdade (preenchido) do legado suprimido (vazio).
@@ -344,6 +345,21 @@ LIMIT 5;
 * **Custo total (painel de gastos da OpenAI, 29/11 a 05/12/2026):** **US$ 0,06** (12% da meta de US$ 0,50), somando a carga histórica e todas as execuções diárias. Cada execução diária custa frações de centavo, porque só proposições novas são processadas.
 * **Alertas no Telegram:** 50 enviados de verdade (10 em 01/12, 20 em 02/12, 10 em 03/12 e 10 em 04/12), nenhum repetido; 13 proposições novas (02 a 04/12) estão na fila.
 * **Controle anti-spam do histórico:** 649 proposições críticas anteriores a 01/12 que não tinham sido enviadas foram marcadas como notificadas, sem data de envio (`sql/05_anti_spam_legado.sql`); 48 delas eram PL, PLP, PEC ou MPV e estavam na fila. Além disso, o n8n só envia PL, PLP, PEC e MPV e no máximo 10 por execução.
+
+### 🧪 Teste com 10 antes de escalar
+
+Antes de rodar a IA na base inteira, medimos com poucas proposições e projetamos o custo. O comando `python src/ia_classificacao.py --amostra-teste` faz isso sem gravar nada: escolhe 10 proposições (amostra fixa, sempre as mesmas), gera os embeddings e os resumos das críticas, mede os tokens e projeta o custo. Saída completa da execução de 04/12/2026: [`docs/teste_custo_10_proposicoes.txt`](./docs/teste_custo_10_proposicoes.txt).
+
+| | Teste com 10 (04/12) | Médias da carga histórica (7.529 proposições) |
+| :--- | ---: | ---: |
+| Tokens de embedding por ementa | 36,7 | 43,3 |
+| Tokens por resumo (entrada + saída) | 151 + 65 | 169 + 63 |
+| Proposições críticas (chamam o `gpt-4o-mini`) | 10% (1 de 10) | 9,4% (711) |
+| Custo medido | US$ 0,000087 | US$ 0,051 |
+| **Projeção para 1.000 proposições** | **US$ 0,0069** | **US$ 0,0068** |
+| Projeção para a base (8.798) | US$ 0,061 | US$ 0,060 |
+
+A projeção feita com 10 proposições (US$ 0,061) bate com o gasto real confirmado no painel da OpenAI (US$ 0,06), e as duas colunas chegam ao mesmo custo por 1.000 proposições. O resumo do `gpt-4o-mini` responde por quase 90% do custo (87% a 89%, conforme a coluna), mesmo sendo chamado em só ~10% das proposições, o que confirma a decisão de chamá-lo apenas nos temas críticos.
 
 ---
 

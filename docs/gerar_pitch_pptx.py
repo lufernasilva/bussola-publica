@@ -88,7 +88,9 @@ NOTAS = [  # mesmo texto do roteiro em docs/apresentacao_pitch_6_slides.md
     'duplicar e sem apagar o trabalho da IA. Segundo, a camada de IA híbrida, que é o coração do '
     'FinOps: todas as ementas viram embeddings e são comparadas com 15 temas por similaridade de '
     'cosseno, o que é barato e determinístico. O modelo de linguagem, o gpt-4o-mini, só é chamado'
-    ' para os três temas críticos e gera um resumo de três linhas. Terceiro, o n8n busca esses '
+    ' para os três temas críticos e gera um resumo de três linhas. E antes de rodar na base '
+    'inteira, medimos com dez proposições: a projeção deu seis centavos, exatamente o gasto '
+    'real. Terceiro, o n8n busca esses '
     'resumos, filtra apenas projetos de verdade, como PL, PEC e medida provisória, envia no '
     'Telegram e marca a proposição como notificada para nunca repetir.',
 
@@ -398,6 +400,7 @@ def slide_3_arquitetura(prs):
             [("gpt-4o-mini só nos 3 críticos: ", True),
              ("Tributário e Fiscal, Tecnologia e IA, Saúde Pública", False)],
             [("Idempotente: ", True), ("só tema_ia / resumo IS NULL; commit a cada 100", False)],
+            [("Teste com 10 antes de escalar: ", True), ("projeção US$ 0,061 × real US$ 0,06", False)],
         ]),
         ("3 · Orquestração & Alertas", RGBColor(0xEA, 0x4B, 0x71), [
             [("n8n + Bot Telegram", True), (" todo dia às 06h", False)],
