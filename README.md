@@ -56,6 +56,7 @@ bussola-publica/
 ├── docs/
 │   ├── n8n_execucao_sucesso.jpg # Evidência: execução bem-sucedida do workflow n8n (teste manual)
 │   ├── n8n_execucoes_*.png      # Evidência: execuções agendadas das 06h (tela inteira e recorte da lista para o pitch)
+│   ├── github_actions_execucoes.png # Evidência: execuções do pipeline diário no GitHub Actions
 │   ├── supabase_*.png, openai_gastos.png, telegram_alerta*.png  # Evidências: banco, custo e alertas
 │   ├── apresentacao_pitch_6_slides.md  # Roteiro do pitch executivo (6 slides)
 │   ├── Bussola_Publica_Pitch.pptx      # Apresentação pronta (gerada por gerar_pitch_pptx.py)
@@ -170,6 +171,11 @@ Nesta opção, nada depende de um computador ligado:
 * **Pipeline (Etapas 1 a 3):** o [`.github/workflows/pipeline_diario.yml`](./.github/workflows/pipeline_diario.yml) roda `python main.py` todo dia às **04h** (horário de Brasília) nos servidores do GitHub. A folga existe porque o GitHub pode atrasar agendamentos em horários cheios.
   1. Em **Settings → Secrets and variables → Actions**, cadastre os secrets `DATABASE_URL` e `OPENAI_API_KEY`.
   2. Em **Actions → Pipeline diário → Run workflow**, rode uma vez manualmente para testar.
+
+  ![Execuções do Pipeline diário no GitHub Actions](./docs/github_actions_execucoes.png)
+
+  *Execuções de 04/12/2026, as duas concluídas: a manual das 08h58 (14 min 40 s) e a agendada, que começou às 12h28 (16 min 42 s).*
+
 * **Alertas (Etapa 4):** o n8n Cloud não tem o nó *Execute Command*, então usa um workflow próprio, sem o passo do Python.
   1. Importe [`n8n/workflow_alertas_telegram_cloud.json`](./n8n/workflow_alertas_telegram_cloud.json) (*Workflows → Import from file*).
   2. Crie as credenciais **Postgres** e **Telegram API** como descrito abaixo e selecione-as nos nós.
@@ -377,7 +383,7 @@ A projeção feita com 10 proposições (US$ 0,061) bate com o gasto real confir
 * **Erros pontuais de classificação**: em uma amostra de 60 projetos de lei, ~3 em cada 4 temas estavam corretos. Exemplos de erro: "reconhecimento de terreiros de matriz africana" caiu em Saúde Pública (a ementa fala em "promoção da saúde comunitária"). Próximo passo: reforçar as descrições dos temas (Educação e Trabalho aparecem pouco) e usar um limite mínimo de similaridade antes de marcar como crítico. Nas críticas, a similaridade vai de 0,26 a 0,74 (mediana 0,46). Na análise de 01/12, um limiar de 0,40 deixaria para revisão 17 dos 98 alertas possíveis na época, como o PL 5892/2026 (cigarros eletrônicos → Tecnologia e IA, 0,38), e manteria casos claros como o PL 5988/2026 (algoritmos de redes sociais, 0,53).
 * **Substitutivos sem ano**: a API traz `ano = 0` para substitutivos (com numeração própria), que aparecem como "1/0".
 * **Scripts SQL x banco real** *(resolvido)*: o banco tinha uma chave estrangeira em `fato_votacoes.id_proposicao` que o desenho não previa e as colunas `uri` e `atualizado_em` fora dos scripts. Em 04/12/2026 a FK derrubou a carga diária quando a Câmara votou uma proposição antiga (fora da janela extraída). O `sql/03_alinhar_ddl.sql` remove a FK e registra as colunas, e a Etapa 2 o aplica a cada execução.
-* **Atraso do agendamento no GitHub Actions**: o GitHub não garante o horário do cron. Em 04/12 a execução marcada para 04h começou às 12h28, e em 05/12 ainda não tinha começado às 08h. Os alertas das 06h não dependem disso (enviam o que já está na fila), mas proposições novas podem chegar ao Telegram um dia depois. Próximo passo: disparar o pipeline pelo n8n Cloud ou agendar um segundo horário de reserva.
+* **Atraso do agendamento no GitHub Actions**: o GitHub não garante o horário do cron. Em 04/12 a execução marcada para 04h começou às 12h28 ([print](./docs/github_actions_execucoes.png)), e em 05/12 ainda não tinha começado às 08h. Os alertas das 06h não dependem disso (enviam o que já está na fila), mas proposições novas podem chegar ao Telegram um dia depois. Próximo passo: disparar o pipeline pelo n8n Cloud ou agendar um segundo horário de reserva.
 * **n8n local**: o agendamento depende do computador ligado às 06h. Alternativa já disponível: GitHub Actions para o Python + n8n Cloud para os alertas (seção 5 de "Como Rodar").
 * **Ignore SSL Issues**: aceito para o projeto acadêmico; em produção, o certificado do Supabase deve ser configurado como confiável.
 * **Produto**: resumo semanal por e-mail com as 5 proposições mais relevantes e alertas por cliente (cada cliente escolhe seus temas).

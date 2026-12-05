@@ -90,6 +90,7 @@
 - **Print da OpenAI**: `docs/openai_gastos.png`, o gráfico de gastos de 29/11 a 05/12 (US$ 0,06), recortado sem o menu lateral, os filtros e o limite da organização.
 - **Print do Supabase**: `docs/supabase_contagens.png`, a grade de resultados da consulta de volumes em 05/12, com os mesmos números do funil. `notificados_telegram` = 709 soma os 60 envios reais (com `notificado_em`) e os 649 do histórico marcados pelo `sql/05` (sem `notificado_em`).
 - **Print do n8n**: `docs/n8n_execucoes_lista.png` (recorte de `docs/n8n_execucoes_agendadas.png`), a lista de execuções do n8n com as execuções agendadas das 06:00 de 03, 04 e 05/12, todas concluídas, com 10 itens passando por *Buscar alertas pendentes → Enviar alerta no Telegram → Marcar como notificada*. O print do teste manual (`docs/n8n_execucao_sucesso.jpg`) fica no README.
+- **Print do GitHub Actions** (no README): `docs/github_actions_execucoes.png`, as execuções do *Pipeline diário* em 04/12, a manual e a agendada, ambas concluídas.
 - **Print do Telegram**: `docs/telegram_alerta.png`, o grupo **Bússola Pública - Alertas** com o alerta das 06:00 do PL 5892/2026 (*Tecnologia e Inteligência Artificial*), com tema, resumo de 3 linhas e link da Câmara. Evidência extra no README: `docs/telegram_alerta_0512.png`, alerta do PL 6070/2026 recebido às 06:00 de 05/12.
 
 **Roteiro de fala (~45 s)**
