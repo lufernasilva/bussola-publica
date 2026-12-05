@@ -1,7 +1,7 @@
 # 🧭 Bússola Pública — Apresentação Executiva (Pitch em 6 slides)
 
 > **Duração estimada:** ~4,5 minutos (≈ 45 s por slide).
-> **Fonte dos números:** auditoria de fechamento da Etapa 5 em 04/12/2026 (`sql/04_auditoria_etapa5.sql`, dados de 29/10 a 04/12, iguais aos do `README.md`), painel de gastos da OpenAI (29/11 a 05/12/2026) e log da execução completa de `src/ia_classificacao.py` (tokens). Nenhuma métrica foi estimada.
+> **Fonte dos números:** auditoria de fechamento da Etapa 5 em 05/12/2026, após o alerta das 06h (`sql/04_auditoria_etapa5.sql`, dados de 29/10 a 04/12, iguais aos do `README.md`), painel de gastos da OpenAI (29/11 a 05/12/2026) e log da execução completa de `src/ia_classificacao.py` (tokens). Nenhuma métrica foi estimada.
 > **Versão visual:** `docs/Bussola_Publica_Pitch.pptx` (gerada por `docs/gerar_pitch_pptx.py`). O roteiro de fala está nas notas do apresentador.
 > **Segurança:** nenhuma credencial, token ou string de conexão aparece nos slides. O acesso de leitura é citado apenas como "usuário read-only `bussola_reader`".
 
@@ -80,7 +80,7 @@
 **Tópicos visuais**
 - **Volume no DW**: 8.874 proposições · 2.288 votações · 170.035 despesas · 515 deputados · 21 partidos
 - **Qualidade**: 0 duplicatas e 0 órfãos nas chaves estrangeiras (auditoria de 04/12)
-- **Funil de IA**: 8.874 no DW → 8.798 classificadas (76 sem ementa na API) → 763 críticas com resumo → 111 elegíveis a alerta (PL, PLP, PEC, MPV) → 50 enviados · 48 do histórico marcados como notificados (anti-spam) · 13 novos na fila
+- **Funil de IA**: 8.874 no DW → 8.798 classificadas (76 sem ementa na API) → 763 críticas com resumo → 111 elegíveis a alerta (PL, PLP, PEC, MPV) → 60 enviados (10 por execução; 06h todo dia desde 03/12) · 48 do histórico marcados como notificados (anti-spam) · 3 novos na fila
 - **FinOps**: o LLM foi acionado em apenas **8,7%** das proposições (763 de 8.798)
 - **Custo total de IA: US$ 0,06** (painel de gastos da OpenAI, 29/11 a 05/12, incluindo as execuções diárias) vs. meta de **US$ 0,50** (12%)
   - Carga histórica completa: US$ 0,051, com 326.335 tokens de embedding e 119.883 de entrada + 44.584 de saída no `gpt-4o-mini`
@@ -88,12 +88,12 @@
 **Sugestão visual (evidências)**
 - **Funil** 8.874 → 8.798 → 763 → 111 e **barra de progresso** com o custo real contra a meta.
 - **Print da OpenAI**: `docs/openai_gastos.png`, o gráfico de gastos de 29/11 a 05/12 (US$ 0,06), recortado sem o menu lateral, os filtros e o limite da organização.
-- **Print do Supabase**: `docs/supabase_contagens.png`, a grade de resultados da consulta de volumes em 04/12, com os mesmos números do funil. Foi tirado antes da marcação do legado: hoje `notificado_telegram` também conta o histórico suprimido, e os 50 envios reais são os que têm `notificado_em` preenchido.
-- **Print do n8n**: `docs/n8n_execucao_sucesso.jpg`, que mostra "Workflow executed successfully" com 10 itens passando por *Buscar alertas pendentes → Enviar alerta no Telegram → Marcar como notificada*.
-- **Print do Telegram**: `docs/telegram_alerta.png`, o grupo **Bússola Pública - Alertas** com o alerta das 06:00 do PL 5892/2026 (*Tecnologia e Inteligência Artificial*), com tema, resumo de 3 linhas e link da Câmara.
+- **Print do Supabase**: `docs/supabase_contagens.png`, a grade de resultados da consulta de volumes em 05/12, com os mesmos números do funil. `notificados_telegram` = 709 soma os 60 envios reais (com `notificado_em`) e os 649 do histórico marcados pelo `sql/05` (sem `notificado_em`).
+- **Print do n8n**: `docs/n8n_execucoes_lista.png` (recorte de `docs/n8n_execucoes_agendadas.png`), a lista de execuções do n8n com as execuções agendadas das 06:00 de 03, 04 e 05/12, todas concluídas, com 10 itens passando por *Buscar alertas pendentes → Enviar alerta no Telegram → Marcar como notificada*. O print do teste manual (`docs/n8n_execucao_sucesso.jpg`) fica no README.
+- **Print do Telegram**: `docs/telegram_alerta.png`, o grupo **Bússola Pública - Alertas** com o alerta das 06:00 do PL 5892/2026 (*Tecnologia e Inteligência Artificial*), com tema, resumo de 3 linhas e link da Câmara. Evidência extra no README: `docs/telegram_alerta_0512.png`, alerta do PL 6070/2026 recebido às 06:00 de 05/12.
 
 **Roteiro de fala (~45 s)**
-> "Agora os resultados reais, direto do banco. São 8.874 proposições, quase 2.300 votações e 170 mil registros de despesas, sem nenhuma duplicata. A IA classificou 8.798 proposições, todas as que têm ementa. Dessas, 763 caíram em temas críticos e receberam resumo, e 111 são projetos que viram alerta; 50 já foram enviados, dez por dia. O histórico anterior a primeiro de dezembro foi marcado como já notificado, para não virar spam: só proposições novas entram na fila. Repare no funil: o modelo caro foi usado em menos de 9% dos itens. Por isso o custo total de IA foi de seis centavos de dólar, contra uma meta de cinquenta, e o painel da própria OpenAI confirma esse valor já contando as execuções diárias. Abaixo, o workflow do n8n executado com sucesso e um alerta real que chegou às seis da manhã no grupo, sobre o PL 5892, de cigarros eletrônicos."
+> "Agora os resultados reais, direto do banco. São 8.874 proposições, quase 2.300 votações e 170 mil registros de despesas, sem nenhuma duplicata. A IA classificou 8.798 proposições, todas as que têm ementa. Dessas, 763 caíram em temas críticos e receberam resumo, e 111 são projetos que viram alerta; 60 já foram enviados, dez por vez, e o agendamento das seis da manhã roda todo dia desde 3 de dezembro. O histórico anterior a primeiro de dezembro foi marcado como já notificado, para não virar spam: só proposições novas entram na fila. Repare no funil: o modelo caro foi usado em menos de 9% dos itens. Por isso o custo total de IA foi de seis centavos de dólar, contra uma meta de cinquenta, e o painel da própria OpenAI confirma esse valor já contando as execuções diárias. Abaixo, as execuções agendadas do n8n, todo dia às seis, e um alerta real que chegou às seis da manhã no grupo, sobre o PL 5892, de cigarros eletrônicos."
 
 ---
 
@@ -156,6 +156,6 @@
 ## Checklist antes de apresentar
 - [x] Prints do Supabase inseridos (slide 4: volumes; slide 5: amostra de resumos). Recortes salvos só com a grade de resultados.
 - [x] Prints da OpenAI (gastos) e do grupo do Telegram inseridos no slide 4.
-- [x] Números do `README.md` e dos slides alinhados com o banco em 04/12/2026 (`sql/04_auditoria_etapa5.sql`).
-- [x] Prints do Supabase e da OpenAI atualizados em 04/12.
+- [x] Números do `README.md` e dos slides alinhados com o banco em 05/12/2026, após o alerta das 06h (`sql/04_auditoria_etapa5.sql`).
+- [x] Prints do Supabase, da OpenAI, do n8n e do Telegram atualizados em 05/12.
 - [ ] Se o banco mudar até o dia da apresentação, atualizar os números em `docs/gerar_pitch_pptx.py` e rodar `python docs/gerar_pitch_pptx.py` de novo.

@@ -23,8 +23,8 @@ from pptx.util import Emu, Inches, Pt
 
 PASTA_DOCS = Path(__file__).resolve().parent
 ARQUIVO_SAIDA = PASTA_DOCS / "Bussola_Publica_Pitch.pptx"
-PRINT_N8N = PASTA_DOCS / "n8n_execucao_sucesso.jpg"
-PRINT_SUPABASE_CONTAGENS = PASTA_DOCS / "supabase_contagens.png"      # consulta de volumes (04/12)
+PRINT_N8N = PASTA_DOCS / "n8n_execucoes_lista.png"  # lista das execuções agendadas das 06h
+PRINT_SUPABASE_CONTAGENS = PASTA_DOCS / "supabase_contagens.png"      # consulta de volumes (05/12)
 PRINT_SUPABASE_AMOSTRA = PASTA_DOCS / "supabase_amostra_resumos.png"  # últimas proposições com resumo
 PRINT_OPENAI_GASTOS = PASTA_DOCS / "openai_gastos.png"                # painel de gastos (29/11 a 05/12)
 PRINT_TELEGRAM = PASTA_DOCS / "telegram_alerta.png"                   # alerta real no grupo
@@ -97,11 +97,11 @@ NOTAS = [  # mesmo texto do roteiro em docs/apresentacao_pitch_6_slides.md
     'Agora os resultados reais, direto do banco. São 8.874 proposições, quase 2.300 votações e '
     '170 mil registros de despesas, sem nenhuma duplicata. A IA classificou 8.798 proposições, '
     'todas as que têm ementa. Dessas, 763 caíram em temas críticos e receberam resumo, e 111 são'
-    ' projetos que viram alerta; 50 já foram enviados, dez por dia. O histórico anterior a '
+    ' projetos que viram alerta; 60 já foram enviados, dez por vez, e o agendamento das seis da manhã roda todo dia desde 3 de dezembro. O histórico anterior a '
     'primeiro de dezembro foi marcado como já notificado, para não virar spam: só proposições '
     'novas entram na fila. Repare no funil: o modelo caro foi usado em menos de 9% dos itens. '
     'Por isso o custo total de IA foi de seis centavos de dólar, contra uma meta de cinquenta, e'
-    ' o painel da própria OpenAI confirma esse valor já contando as execuções diárias. Abaixo, o workflow do n8n executado com sucesso e um alerta real que chegou às seis'
+    ' o painel da própria OpenAI confirma esse valor já contando as execuções diárias. Abaixo, as execuções agendadas do n8n, todo dia às seis, e um alerta real que chegou às seis'
     ' da manhã no grupo, sobre o PL 5892, de cigarros eletrônicos.',
 
     'Sobre governança. Trabalhamos com Git-flow: ninguém commita direto na main, tudo passa por '
@@ -428,7 +428,7 @@ def slide_4_resultados(prs):
     funil = [("8.874", "proposições no DW", 4.3, AZUL_ESCURO),
              ("8.798", "classificadas por embeddings", 4.0, AZUL),
              ("763", "críticas → resumo gpt-4o-mini", 3.6, TURQUESA),
-             ("111", "PL·PLP·PEC·MPV → 50 enviados, 13 na fila", 3.2, AMBAR)]
+             ("111", "PL·PLP·PEC·MPV → 60 enviados, 3 na fila", 3.2, AMBAR)]
     for i, (valor, rotulo, w, cor) in enumerate(funil):
         x = 0.5 + (4.3 - w) / 2
         caixa(s, x, 1.72 + i * 0.47, w, 0.42, cor,
@@ -448,7 +448,7 @@ def slide_4_resultados(prs):
           tamanho=8, cor=CINZA, alinhar=PP_ALIGN.CENTER)
 
     # Faixa superior direita: print da consulta ao vivo no Supabase
-    texto(s, 4.95, 1.35, 7.9, 0.35, "Evidência: consulta ao vivo no Supabase (04/12/2026)",
+    texto(s, 4.95, 1.35, 7.9, 0.35, "Evidência: consulta ao vivo no Supabase (05/12/2026)",
           tamanho=14, negrito=True, cor=AZUL_ESCURO)
     foto = s.shapes.add_picture(str(PRINT_SUPABASE_CONTAGENS), Inches(4.95), Inches(1.75),
                                 width=Inches(7.9))
@@ -456,16 +456,22 @@ def slide_4_resultados(prs):
     texto(s, 4.95, 2.27, 7.9, 0.5, [
         ("Mesmos números do funil · 0 duplicatas e 0 órfãos (sql/04_auditoria_etapa5.sql)",
          {"tamanho": 11, "negrito": True, "cor": TURQUESA}),
-        ("Print anterior à marcação do histórico como notificado (sql/05); os 50 são os envios reais.",
+        ("Notificados 709 = 60 envios reais + 649 do histórico marcados pelo anti-spam (sql/05).",
          {"tamanho": 9, "cor": CINZA}),
     ])
 
     # Linha inferior: workflow n8n + alerta no Telegram
-    texto(s, 4.95, 2.95, 4.0, 0.35, "Workflow n8n executado", tamanho=14,
+    texto(s, 4.95, 2.95, 4.0, 0.35, "n8n agendado: todo dia às 06h", tamanho=14,
           negrito=True, cor=AZUL_ESCURO)
-    s.shapes.add_picture(str(PRINT_N8N), Inches(4.95), Inches(3.32), width=Inches(4.0))
-    texto(s, 4.95, 6.22, 4.0, 0.3, "10 itens: buscar → enviar no Telegram → marcar notificada",
-          tamanho=9, cor=CINZA)
+    foto = s.shapes.add_picture(str(PRINT_N8N), Inches(4.95), Inches(3.32), height=Inches(2.6))
+    foto.line.color.rgb = RGBColor(0xC9, 0xD3, 0xDE)
+    texto(s, 6.95, 3.3, 2.1, 3.3, [
+        ("Execuções do n8n Cloud", {"tamanho": 10, "cor": CINZA}),
+        ("06:00 de 03, 04 e 05/12, todas concluídas", {"tamanho": 11, "negrito": True, "cor": AZUL_ESCURO, "espaco": 8}),
+        ("10 itens por execução: buscar → enviar → marcar notificada", {"tamanho": 10, "cor": TEXTO, "espaco": 8}),
+        ("Antes: 3 testes (30/11, 01/12 e 02/12), 10 cada", {"tamanho": 10, "cor": TEXTO, "espaco": 8}),
+        ("60 enviados, nenhum repetido; os 10 de 05/12 são todos novos", {"tamanho": 10, "negrito": True, "cor": TURQUESA}),
+    ])
 
     texto(s, 9.2, 2.95, 3.65, 0.35, "Alerta real no Telegram", tamanho=14, negrito=True,
           cor=AZUL_ESCURO)

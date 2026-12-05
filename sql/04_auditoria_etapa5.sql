@@ -2,12 +2,13 @@
 -- Bússola Pública — Auditoria de fechamento da Etapa 5 (somente leitura)
 --
 -- Só usa SELECT: pode ser executado com o usuário bussola_reader.
--- Resultado registrado em 04/12/2026 (README, seção "Métricas & FinOps"):
+-- Resultado registrado em 05/12/2026, após o alerta das 06h (README, seção "Métricas & FinOps"):
 --   5.1 -> 8.874 proposições (29/10 a 04/12), 2.288 votações, 170.035 despesas,
 --          0 duplicatas e 0 órfãos nas chaves estrangeiras.
 --   5.2 -> 0 proposições pendentes de classificação e 0 de resumo.
 --   5.3 -> legado anterior a 01/12 marcado como notificado (sql/05);
---          50 alertas enviados (10 por dia desde 01/12), 13 novos na fila.
+--          60 alertas enviados em 6 execuções de 10 (3 testes de 30/11 a 02/12 e as
+--          06h de 03, 04 e 05/12), nenhum repetido, 3 novos na fila.
 -- Enviado de verdade = notificado_em preenchido; legado suprimido = notificado_em NULL.
 -- ============================================================================
 
@@ -72,9 +73,12 @@ WHERE is_tema_critico
   AND resumo_executivo IS NOT NULL
   AND sigla_tipo IN ('PL', 'PLP', 'PEC', 'MPV');
 
--- 5.3 — Alertas enviados por dia (prova do agendamento recorrente)
-SELECT notificado_em::date AS dia, COUNT(*) AS alertas
+-- 5.3 — Alertas enviados por execução, no horário de Brasília (prova do agendamento
+-- recorrente). notificado_em é gravado em UTC: sem o AT TIME ZONE, os testes da noite
+-- caem no dia seguinte.
+SELECT to_char(notificado_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') AS execucao,
+       COUNT(*) AS alertas
 FROM fato_proposicoes
 WHERE notificado_em IS NOT NULL
 GROUP BY 1
-ORDER BY 1;
+ORDER BY MIN(notificado_em);
