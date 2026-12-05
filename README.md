@@ -2,7 +2,7 @@
 
 Pipeline completo de **Engenharia de Dados**, **Inteligência Artificial Híbrida (FinOps)** e **Automação** para monitoramento ativo da Câmara dos Deputados, desenvolvido pelo squad do programa de **Pós-Graduação em Engenharia de Dados, IA Generativa e Automação (XPeriun)**.
 
-> **Em números (36+ dias de dados, 29/10 a 04/12/2026):** 8.874 proposições, 2.288 votações e 170.035 despesas no Supabase · 8.798 proposições classificadas por IA · 763 resumos executivos gerados · 60 alertas enviados no Telegram (10 por execução; agendado todo dia às 06h) · **custo total de IA US$ 0,06** (12% da meta de US$ 0,50), confirmado no painel de gastos da OpenAI.
+> **Em números (36+ dias de dados, 29/10 a 04/12/2026):** 8.976 proposições, 2.290 votações e 170.038 despesas no Supabase · 8.900 proposições classificadas por IA · 771 resumos executivos gerados · 60 alertas enviados no Telegram (10 por execução; agendado todo dia às 06h) · **custo total de IA US$ 0,06** (12% da meta de US$ 0,50), confirmado no painel de gastos da OpenAI.
 
 ---
 
@@ -56,7 +56,7 @@ bussola-publica/
 ├── docs/
 │   ├── n8n_execucao_sucesso.jpg # Evidência: execução bem-sucedida do workflow n8n (teste manual)
 │   ├── n8n_execucoes_*.png      # Evidência: execuções agendadas das 06h (tela inteira e recorte da lista para o pitch)
-│   ├── github_actions_execucoes.png # Evidência: execuções do pipeline diário no GitHub Actions
+│   ├── github_actions_*.png     # Evidência: execuções e métricas do pipeline diário no GitHub Actions
 │   ├── supabase_*.png, openai_gastos.png, telegram_alerta*.png  # Evidências: banco, custo e alertas
 │   ├── apresentacao_pitch_6_slides.md  # Roteiro do pitch executivo (6 slides)
 │   ├── Bussola_Publica_Pitch.pptx      # Apresentação pronta (gerada por gerar_pitch_pptx.py)
@@ -174,7 +174,9 @@ Nesta opção, nada depende de um computador ligado:
 
   ![Execuções do Pipeline diário no GitHub Actions](./docs/github_actions_execucoes.png)
 
-  *Execuções de 04/12/2026, as duas concluídas: a manual das 08h58 (14 min 40 s) e a agendada, que começou às 12h28 (16 min 42 s).*
+  *Execuções que ficaram no histórico, todas concluídas: a manual de 04/12 às 08h58 (14 min 40 s), a agendada de 04/12, que começou às 12h28 (16 min 42 s), e a manual de 05/12 às 08h47 (16 min 5 s). As métricas do Actions contam 6 execuções e 79 minutos: além dessas 3, houve 3 que falharam durante os ajustes de 03 e 04/12 (a #1, a #2 e uma repetição) e foram apagadas do histórico.*
+
+  ![Métricas do Actions em dezembro: 6 execuções, 79 minutos](./docs/github_actions_metricas.png)
 
 * **Alertas (Etapa 4):** o n8n Cloud não tem o nó *Execute Command*, então usa um workflow próprio, sem o passo do Python.
   1. Importe [`n8n/workflow_alertas_telegram_cloud.json`](./n8n/workflow_alertas_telegram_cloud.json) (*Workflows → Import from file*).
@@ -208,10 +210,10 @@ Depois, em `http://localhost:5678`:
 
 1. **Classificação temática universal por embeddings (`text-embedding-3-small`)**: cada ementa vira um vetor e é comparada, por similaridade de cosseno, com o vetor de cada um dos 15 temas; o mais parecido vira o `tema_ia`. Escolhemos embeddings em vez de pedir a classificação a um LLM porque o custo é dezenas de vezes menor (o LLM precisaria receber a lista de temas a cada chamada), o resultado é determinístico (mesma ementa → mesmo tema) e a similaridade fica salva como medida de confiança.
 2. **Temas descritos por palavras-chave, não só pelo nome**: o vetor de cada tema é gerado a partir de uma descrição com termos típicos (ex.: Tributário → "ICMS, IPI, reforma tributária, isenção, alíquota…"). Isso aproxima o tema do vocabulário real das ementas.
-3. **Tema "Tramitação e Procedimentos Internos"**: ao explorar os dados, vimos que ~59% das proposições (5.197 de 8.798) são atos internos (pareceres, requerimentos de adiamento, votações nominais). Criar um tema para eles evita que esse ruído caia em temas críticos e gere alertas inúteis.
-4. **Resumo executivo seletivo (`gpt-4o-mini`)**: só proposições de **tema crítico** (`Tributário e Fiscal`, `Tecnologia e Inteligência Artificial`, `Saúde Pública`) chamam o LLM. Foram 763 resumos em vez de 8.798 (o LLM foi acionado em ~9% das proposições), mantendo o custo bem abaixo da meta de **US$ 0,50**.
+3. **Tema "Tramitação e Procedimentos Internos"**: ao explorar os dados, vimos que ~59% das proposições (5.244 de 8.900) são atos internos (pareceres, requerimentos de adiamento, votações nominais). Criar um tema para eles evita que esse ruído caia em temas críticos e gere alertas inúteis.
+4. **Resumo executivo seletivo (`gpt-4o-mini`)**: só proposições de **tema crítico** (`Tributário e Fiscal`, `Tecnologia e Inteligência Artificial`, `Saúde Pública`) chamam o LLM. Foram 771 resumos em vez de 8.900 (o LLM foi acionado em ~9% das proposições), mantendo o custo bem abaixo da meta de **US$ 0,50**.
 5. **Idempotência e FinOps na Etapa 3**: o script só busca linhas com `tema_ia IS NULL` (classificação) e `resumo_executivo IS NULL` (resumo), e grava em lotes de 100 com `commit` a cada lote. Se cair no meio, o que já foi pago fica salvo e nunca é reprocessado. A opção `--simulacao` permitiu testar com 10 e 60 proposições antes de rodar a base inteira; a opção `--amostra-teste` repete esse teste a qualquer momento e já imprime a projeção de custo (ver "Teste com 10 antes de escalar", em Métricas & FinOps).
-6. **Alertas só do que interessa ao cliente**: o n8n envia apenas proposições críticas com resumo dos tipos **PL, PLP, PEC e MPV** (111 das 763 críticas), no máximo 10 por dia. Emendas e substitutivos ficam no banco, mas não poluem o Telegram.
+6. **Alertas só do que interessa ao cliente**: o n8n envia apenas proposições críticas com resumo dos tipos **PL, PLP, PEC e MPV** (115 das 771 críticas), no máximo 10 por dia. Emendas e substitutivos ficam no banco, mas não poluem o Telegram.
 7. **Idempotência nativa no banco (`notificado_telegram`)**: o n8n consulta só `is_tema_critico = TRUE AND notificado_telegram = FALSE` e marca a flag logo após cada envio, impedindo alertas duplicados.
 8. **Anti-spam do histórico**: as proposições críticas anteriores a 01/12 (os primeiros alertas saíram na noite de 30/11) foram marcadas como notificadas sem data de envio ([`sql/05_anti_spam_legado.sql`](./sql/05_anti_spam_legado.sql)). Assim o Telegram só recebe proposições novas, e `notificado_em` separa o que foi enviado de verdade (preenchido) do legado suprimido (vazio).
 9. **Carga incremental (`UPSERT`)**: `ON CONFLICT` no PostgreSQL atualiza os dados da API sem tocar nas colunas de IA e de notificação, preservando o trabalho já feito.
@@ -220,23 +222,23 @@ Depois, em `http://localhost:5678`:
 ### 🏷️ Temas de referência
 | Tema | Crítico? | Proposições |
 | :--- | :---: | ---: |
-| Tramitação e Procedimentos Internos | | 5.197 |
-| Comunicação e Radiodifusão | | 948 |
-| **Tributário e Fiscal** | ✅ | 510 |
-| Segurança Pública e Justiça | | 361 |
-| Direitos Sociais e Assistência | | 355 |
-| Transporte, Cidades e Infraestrutura | | 218 |
-| Administração Pública e Política | | 202 |
-| Cultura, Esporte e Homenagens | | 186 |
-| **Saúde Pública** | ✅ | 154 |
-| Agropecuária | | 154 |
+| Tramitação e Procedimentos Internos | | 5.244 |
+| Comunicação e Radiodifusão | | 950 |
+| **Tributário e Fiscal** | ✅ | 514 |
+| Direitos Sociais e Assistência | | 363 |
+| Segurança Pública e Justiça | | 362 |
+| Transporte, Cidades e Infraestrutura | | 223 |
+| Administração Pública e Política | | 204 |
+| Cultura, Esporte e Homenagens | | 187 |
+| **Saúde Pública** | ✅ | 156 |
+| Agropecuária | | 156 |
 | Economia, Finanças e Consumidor | | 141 |
-| Meio Ambiente e Energia | | 120 |
-| **Tecnologia e Inteligência Artificial** | ✅ | 99 |
+| Meio Ambiente e Energia | | 121 |
+| **Tecnologia e Inteligência Artificial** | ✅ | 101 |
 | Educação | | 93 |
-| Trabalho e Previdência | | 60 |
+| Trabalho e Previdência | | 85 |
 
-*Contagens de 04/12/2026.*
+*Contagens de 05/12/2026.*
 
 ### 💬 Prompt Utilizado no Resumo Executivo (`gpt-4o-mini`)
 > *"Você é um analista legislativo sênior. Resuma a proposição legislativa abaixo em exatamente 3 linhas curtas, em linguagem clara e objetiva para um tomador de decisão executivo, destacando o objetivo principal e o possível impacto prático. Escreva cada linha separada por uma quebra de linha. Use apenas as informações fornecidas; não invente números, datas ou efeitos que não estejam no texto."*
@@ -258,6 +260,10 @@ Essa mudança pode impactar a forma como as plataformas operam, promovendo uma e
 Alerta real recebido no grupo às 06:00 de 05/12/2026:
 
 <img src="./docs/telegram_alerta_0512.png" alt="Alerta do PL 6070/2026 no grupo do Telegram" width="320">
+
+No banco, as últimas proposições enviadas ficam com `notificado_telegram = true`:
+
+![Últimas proposições enviadas no Telegram (Supabase)](./docs/supabase_alertas_enviados.png)
 
 ### ⚙️ Workflow n8n
 
@@ -284,11 +290,11 @@ O desenvolvimento segue um roadmap de **14 dias** dividido em 4 frentes paraleli
 
 ### 🎯 Divisão da Etapa 5 (Carga Histórica & Entrega Final)
 
-| Subtarefa da Etapa 5 | Responsáveis | O que entregam na prática | Resultado (auditoria de 05/12/2026) |
+| Subtarefa da Etapa 5 | Responsáveis | O que entregam na prática | Resultado (auditoria de 05/12/2026, 09h) |
 | :--- | :--- | :--- | :--- |
-| **5.1. Carga Histórica (30+ dias)** | **João Marcelo** & **Robson** | Executam o pipeline retroativo para 30+ dias, conferem volume, integridade referencial e ausência de duplicatas no Supabase. | ✅ 36+ dias (29/10 a 04/12) · 8.874 proposições, 2.288 votações, 170.035 despesas · 0 duplicatas · 0 órfãos nas chaves estrangeiras. |
-| **5.2. Processamento IA em Lote & Auditoria FinOps** | **Rayanne** & **Leonardo** | Rodam a classificação (`text-embedding-3-small`) e os resumos seletivos (`gpt-4o-mini`) sobre todo o histórico carregado, consolidando o relatório final de tokens e custo total (validando a meta < US$ 0,50). | ✅ 100% do histórico com ementa classificado (0 pendentes) · 763 resumos (0 pendentes) · US$ 0,06 no total (painel da OpenAI). |
-| **5.3. Agendamento Ativo & Teste Ponta a Ponta** | **Camila** | Ativa o agendamento recorrente no n8n, dispara os alertas dos novos temas críticos no Telegram e valida que o histórico não gera spam (controle via `notificado_telegram`). | ✅ Histórico anterior a 01/12 marcado como notificado (`sql/05`) · 3 execuções de teste (30/11 a 02/12) e depois o agendamento das 06h todo dia desde 03/12, 10 por execução · 60 enviados até 05/12, nenhum repetido · os 10 de 05/12 são todos novos · 3 na fila. |
+| **5.1. Carga Histórica (30+ dias)** | **João Marcelo** & **Robson** | Executam o pipeline retroativo para 30+ dias, conferem volume, integridade referencial e ausência de duplicatas no Supabase. | ✅ 36+ dias (29/10 a 04/12) · 8.976 proposições, 2.290 votações, 170.038 despesas · 0 duplicatas · 0 órfãos nas chaves estrangeiras. |
+| **5.2. Processamento IA em Lote & Auditoria FinOps** | **Rayanne** & **Leonardo** | Rodam a classificação (`text-embedding-3-small`) e os resumos seletivos (`gpt-4o-mini`) sobre todo o histórico carregado, consolidando o relatório final de tokens e custo total (validando a meta < US$ 0,50). | ✅ 100% do histórico com ementa classificado (0 pendentes) · 771 resumos (0 pendentes) · US$ 0,06 no total (painel da OpenAI). |
+| **5.3. Agendamento Ativo & Teste Ponta a Ponta** | **Camila** | Ativa o agendamento recorrente no n8n, dispara os alertas dos novos temas críticos no Telegram e valida que o histórico não gera spam (controle via `notificado_telegram`). | ✅ Histórico anterior a 01/12 marcado como notificado (`sql/05`) · 3 execuções de teste (30/11 a 02/12) e depois o agendamento das 06h todo dia desde 03/12, 10 por execução · 60 enviados até 05/12, nenhum repetido · os 10 de 05/12 são todos novos · 7 na fila. |
 | **5.4. Governança, Evidências & Entrega Final** | **Luiz Fernando** | Coordena o *merge* final na `main`, consolida o `README.md` com métricas reais de execução/custos, organiza as evidências (Supabase, n8n e Telegram) e fecha a entrega do MBA. | ✅ Métricas deste README, evidências em `docs/` e consultas de auditoria versionadas em [`sql/04_auditoria_etapa5.sql`](./sql/04_auditoria_etapa5.sql). |
 
 ---
@@ -349,16 +355,16 @@ LIMIT 5;
 ## 📈 Métricas & FinOps
 
 * **Status da carga DW (Etapas 1–2):** Populado e validado no Supabase via `UPSERT`; usuário `bussola_reader` criado.
-> Números da auditoria de fechamento da Etapa 5, em 05/12/2026, após o alerta das 06h ([`sql/04_auditoria_etapa5.sql`](./sql/04_auditoria_etapa5.sql), só consultas de leitura).
+> Números da auditoria de fechamento da Etapa 5, em 05/12/2026, após o alerta das 06h e a carga manual das 08h47 ([`sql/04_auditoria_etapa5.sql`](./sql/04_auditoria_etapa5.sql), só consultas de leitura).
 
-* **Volume histórico ingerido (36+ dias, 29/10 a 04/12/2026):** 8.874 proposições, 2.288 votações, 170.035 despesas, 515 deputados, 21 partidos e 730 dias na `dim_tempo`, somando mais de 182 mil registros.
+* **Volume histórico ingerido (36+ dias, 29/10 a 04/12/2026):** 8.976 proposições, 2.290 votações, 170.038 despesas, 515 deputados, 21 partidos e 730 dias na `dim_tempo`, somando mais de 182 mil registros.
 * **Qualidade da carga:** 0 duplicatas nas três tabelas fato e 0 órfãos nas chaves estrangeiras (despesa → deputado e data, votação → data, deputado → partido). 275 votações são de proposições apresentadas antes da janela extraída; é esperado, já que a Câmara também vota proposições antigas, e por isso essa FK não existe (ver `sql/03_alinhar_ddl.sql`).
-* **Proposições classificadas via Embeddings:** 8.798 (100% das que têm ementa, 0 pendentes; 76 vieram da API sem ementa e ficam de fora).
-* **Proposições de tema crítico:** 763 (Tributário e Fiscal 510 · Saúde Pública 154 · Tecnologia e IA 99); 111 delas são PL, PLP, PEC ou MPV e viram alerta.
-* **Resumos gerados (`gpt-4o-mini`, só temas críticos):** 763, 0 pendentes (o LLM foi acionado em ~9% das proposições classificadas).
+* **Proposições classificadas via Embeddings:** 8.900 (100% das que têm ementa, 0 pendentes; 76 vieram da API sem ementa e ficam de fora).
+* **Proposições de tema crítico:** 771 (Tributário e Fiscal 514 · Saúde Pública 156 · Tecnologia e IA 101); 115 delas são PL, PLP, PEC ou MPV e viram alerta.
+* **Resumos gerados (`gpt-4o-mini`, só temas críticos):** 771, 0 pendentes (o LLM foi acionado em ~9% das proposições classificadas).
 * **Custo da carga histórica completa (até 27/11, medido pelo script):** **US$ 0,051**: 326.335 tokens de embedding + 119.883 tokens de entrada e 44.584 de saída no `gpt-4o-mini`.
-* **Custo total (painel de gastos da OpenAI, 29/11 a 05/12/2026):** **US$ 0,06** (12% da meta de US$ 0,50), somando a carga histórica e todas as execuções diárias: US$ 0,05 do `gpt-4o-mini` e US$ 0,0086 do `text-embedding-3-small`. Cada execução diária custa frações de centavo, porque só proposições novas são processadas.
-* **Alertas no Telegram:** 60 enviados de verdade, em 6 execuções de 10 (horário de Brasília): três testes (30/11 às 23h10, 01/12 às 21h53 e 02/12 às 19h55) e o agendamento das 06h em 03, 04 e 05/12. Nenhum repetido. Os 10 de 05/12 são todos proposições novas (apresentadas de 02 a 04/12), nenhuma do histórico marcado. Restam 3 na fila.
+* **Custo total (painel de gastos da OpenAI, 29/11 a 05/12/2026):** **US$ 0,06** (12% da meta de US$ 0,50), somando a carga histórica e todas as execuções diárias: US$ 0,05 do `gpt-4o-mini` e US$ 0,0087 do `text-embedding-3-small`. Cada execução diária custa frações de centavo, porque só proposições novas são processadas.
+* **Alertas no Telegram:** 60 enviados de verdade, em 6 execuções de 10 (horário de Brasília): três testes (30/11 às 23h10, 01/12 às 21h53 e 02/12 às 19h55) e o agendamento das 06h em 03, 04 e 05/12. Nenhum repetido. Os 10 de 05/12 são todos proposições novas (apresentadas de 02 a 04/12), nenhuma do histórico marcado. Restam 7 na fila (4 entraram com a carga manual de 05/12).
 * **Controle anti-spam do histórico:** 649 proposições críticas anteriores a 01/12 que não tinham sido enviadas foram marcadas como notificadas, sem data de envio (`sql/05_anti_spam_legado.sql`); 48 delas eram PL, PLP, PEC ou MPV e estavam na fila. Além disso, o n8n só envia PL, PLP, PEC e MPV e no máximo 10 por execução.
 
 ### 🧪 Teste com 10 antes de escalar
