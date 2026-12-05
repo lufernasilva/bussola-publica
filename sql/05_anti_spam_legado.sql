@@ -2,8 +2,8 @@
 -- Bússola Pública — Etapa 5.3: controle anti-spam do histórico
 --
 -- Marca como "já notificado" o legado da carga histórica: proposições
--- críticas apresentadas ANTES de 01/12/2026 (dia em que os alertas diários
--- começaram) que ainda não tinham sido enviadas. Assim o Telegram só recebe
+-- críticas apresentadas ANTES de 01/12/2026 (os primeiros alertas saíram na
+-- noite de 30/11) que ainda não tinham sido enviadas. Assim o Telegram só recebe
 -- proposições novas, que chegam pelo pipeline diário.
 --
 -- Convenção: as linhas marcadas aqui ficam com notificado_em = NULL.
