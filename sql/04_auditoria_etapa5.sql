@@ -6,7 +6,9 @@
 --   5.1 -> 8.874 proposições (29/10 a 04/12), 2.288 votações, 170.035 despesas,
 --          0 duplicatas e 0 órfãos nas chaves estrangeiras.
 --   5.2 -> 0 proposições pendentes de classificação e 0 de resumo.
---   5.3 -> 50 alertas enviados (10 por dia desde 01/12), 61 na fila.
+--   5.3 -> legado anterior a 01/12 marcado como notificado (sql/05);
+--          50 alertas enviados (10 por dia desde 01/12), 13 novos na fila.
+-- Enviado de verdade = notificado_em preenchido; legado suprimido = notificado_em NULL.
 -- ============================================================================
 
 -- 5.1 — Volume e período coberto (meta: 30+ dias)
@@ -62,8 +64,9 @@ SELECT
 -- 5.3 — Alertas: elegíveis, enviados e fila (anti-spam: no máximo 10 por execução)
 SELECT
     COUNT(*)                                     AS elegiveis,
-    COUNT(*) FILTER (WHERE notificado_telegram)  AS enviados,
-    COUNT(*) FILTER (WHERE NOT notificado_telegram) AS na_fila
+    COUNT(*) FILTER (WHERE notificado_em IS NOT NULL)                   AS enviados,
+    COUNT(*) FILTER (WHERE notificado_telegram AND notificado_em IS NULL) AS legado_suprimido,
+    COUNT(*) FILTER (WHERE NOT notificado_telegram)                     AS na_fila
 FROM fato_proposicoes
 WHERE is_tema_critico
   AND resumo_executivo IS NOT NULL
@@ -72,6 +75,6 @@ WHERE is_tema_critico
 -- 5.3 — Alertas enviados por dia (prova do agendamento recorrente)
 SELECT notificado_em::date AS dia, COUNT(*) AS alertas
 FROM fato_proposicoes
-WHERE notificado_telegram
+WHERE notificado_em IS NOT NULL
 GROUP BY 1
 ORDER BY 1;

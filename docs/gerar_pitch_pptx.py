@@ -24,9 +24,9 @@ from pptx.util import Emu, Inches, Pt
 PASTA_DOCS = Path(__file__).resolve().parent
 ARQUIVO_SAIDA = PASTA_DOCS / "Bussola_Publica_Pitch.pptx"
 PRINT_N8N = PASTA_DOCS / "n8n_execucao_sucesso.jpg"
-PRINT_SUPABASE_CONTAGENS = PASTA_DOCS / "supabase_contagens.png"      # consulta de volumes (01/12)
+PRINT_SUPABASE_CONTAGENS = PASTA_DOCS / "supabase_contagens.png"      # consulta de volumes (04/12)
 PRINT_SUPABASE_AMOSTRA = PASTA_DOCS / "supabase_amostra_resumos.png"  # últimas proposições com resumo
-PRINT_OPENAI_GASTOS = PASTA_DOCS / "openai_gastos.png"                # painel de gastos (27/11 a 03/12)
+PRINT_OPENAI_GASTOS = PASTA_DOCS / "openai_gastos.png"                # painel de gastos (29/11 a 05/12)
 PRINT_TELEGRAM = PASTA_DOCS / "telegram_alerta.png"                   # alerta real no grupo
 
 # ---------------------------------------------------------------------------
@@ -63,7 +63,7 @@ TEMAS = [  # (tema, proposições, tipo)  tipo: ruido | critico | normal — ban
     ("Educação", 93, "normal"),
     ("Trabalho e Previdência", 60, "normal"),
 ]
-CUSTO_REAL = 0.055  # 0,051 medido na carga histórica + ≈ 0,004 estimado das execuções diárias até 04/12
+CUSTO_REAL = 0.06  # painel de gastos da OpenAI, 29/11 a 05/12
 META_CUSTO = 0.50
 
 NOTAS = [  # mesmo texto do roteiro em docs/apresentacao_pitch_6_slides.md
@@ -71,10 +71,9 @@ NOTAS = [  # mesmo texto do roteiro em docs/apresentacao_pitch_6_slides.md
     'Generativa e Automação. Eu sou o Luiz Fernando, e trabalhei com o João Marcelo, o Robson, a '
     'Rayanne, o Leonardo e a Camila. Em uma frase: transformamos o volume bruto da Câmara dos '
     'Deputados em alertas executivos que chegam no Telegram às seis da manhã. Três números '
-    'resumem o resultado: mais de 181 mil registros carregados em 37 dias de dados, 8.798 '
-    'proposições classificadas por inteligência artificial e um custo total de IA de cerca de '
-    'cinco centavos e meio de dólar, uns 11% do orçamento que nos demos. Vou mostrar como '
-    'chegamos lá.',
+    'resumem o resultado: mais de 181 mil registros carregados em pouco mais de um mês de dados, '
+    '8.798 proposições classificadas por inteligência artificial e um custo total de IA de seis '
+    'centavos de dólar, 12% do orçamento que nos demos. Vou mostrar como chegamos lá.',
 
     'Começando pelo problema. A API de Dados Abertos da Câmara publica um volume enorme: em pouco'
     ' mais de um mês foram 8.874 proposições. Quando exploramos os dados, descobrimos que cerca '
@@ -96,10 +95,11 @@ NOTAS = [  # mesmo texto do roteiro em docs/apresentacao_pitch_6_slides.md
     'Agora os resultados reais, direto do banco. São 8.874 proposições, quase 2.300 votações e '
     '170 mil registros de despesas, sem nenhuma duplicata. A IA classificou 8.798 proposições, '
     'todas as que têm ementa. Dessas, 763 caíram em temas críticos e receberam resumo, e 111 são'
-    ' projetos que viram alerta; 50 já foram enviados, dez por dia. Repare no funil: o modelo '
-    'caro foi usado em menos de 9% dos itens. Por isso o custo total de IA ficou em cerca de '
-    'cinco centavos e meio de dólar, contra uma meta de cinquenta; o painel da própria OpenAI '
-    'confirma cinco centavos até o dia 3, já contando as execuções diárias. Abaixo, o workflow do n8n executado com sucesso e um alerta real que chegou às seis'
+    ' projetos que viram alerta; 50 já foram enviados, dez por dia. O histórico anterior a '
+    'primeiro de dezembro foi marcado como já notificado, para não virar spam: só proposições '
+    'novas entram na fila. Repare no funil: o modelo caro foi usado em menos de 9% dos itens. '
+    'Por isso o custo total de IA foi de seis centavos de dólar, contra uma meta de cinquenta, e'
+    ' o painel da própria OpenAI confirma esse valor já contando as execuções diárias. Abaixo, o workflow do n8n executado com sucesso e um alerta real que chegou às seis'
     ' da manhã no grupo, sobre o PL 5892, de cigarros eletrônicos.',
 
     'Sobre governança. Trabalhamos com Git-flow: ninguém commita direto na main, tudo passa por '
@@ -108,11 +108,11 @@ NOTAS = [  # mesmo texto do roteiro em docs/apresentacao_pitch_6_slides.md
     'Credenciais ficam fora do repositório, e o acesso para avaliação é feito por um usuário '
     'somente leitura, o bussola_reader. Também queremos ser transparentes sobre o que não está '
     'perfeito: em uma amostra manual, cerca de três em cada quatro temas estavam corretos; '
-    'substitutivos chegam da API sem número, como o SBT 2/0 que aparece neste print do banco; uma'
+    'substitutivos chegam da API sem número, como o SBT 1/0 que aparece neste print do banco; uma'
     ' divergência entre o banco e os scripts SQL chegou a parar a carga do dia 4 e já foi '
     'corrigida com um script versionado que roda a cada carga; e a versão local do n8n depende de'
-    ' um computador ligado. O mesmo print mostra a idempotência funcionando: o que já foi enviado'
-    ' fica marcado como notificado.',
+    ' um computador ligado. O mesmo print mostra o filtro funcionando: das cinco proposições mais'
+    ' recentes, só a MPV e o PL vão virar alerta.',
 
     'Para fechar, os próximos passos. Primeiro, precisão, e os dados já mostram o caminho: o PL '
     "5892, sobre cigarros eletrônicos, entrou em Tecnologia por causa da expressão 'dispositivos "
@@ -276,9 +276,9 @@ def slide_1_capa(prs):
           tamanho=17, cor=BRANCO)
 
     kpis = [
-        ("181 mil+", "registros no Data Warehouse\nem 37 dias de dados", TURQUESA),
+        ("181 mil+", "registros no Data Warehouse\nem 36+ dias de dados", TURQUESA),
         ("8.798", "proposições classificadas por IA\n(100% das que têm ementa)", AZUL),
-        ("≈ US$ 0,055", "custo total de IA\n≈ 11% da meta de US$ 0,50", AMBAR),
+        ("US$ 0,06", "custo total de IA\n12% da meta de US$ 0,50", AMBAR),
     ]
     for i, (valor, rotulo, cor) in enumerate(kpis):
         x = 0.8 + i * 4.0
@@ -403,6 +403,7 @@ def slide_3_arquitetura(prs):
             [("n8n + Bot Telegram", True), (" todo dia às 06h", False)],
             [("Filtro de relevância: ", True), ("PL, PLP, PEC, MPV; máx. 10 por execução", False)],
             [("Idempotência: ", True), ("flag notificado_telegram marcada após cada envio", False)],
+            [("Anti-spam: ", True), ("histórico anterior a 01/12 marcado como notificado", False)],
         ]),
     ]
     for i, (titulo, cor, itens) in enumerate(colunas):
@@ -416,7 +417,7 @@ def slide_3_arquitetura(prs):
 def slide_4_resultados(prs):
     s = prs.slides.add_slide(prs.slide_layouts[6])
     cabecalho(s, 4, "Resultados reais, custo de centavos",
-              "37 dias de dados (29/10 a 04/12/2026) processados ponta a ponta")
+              "36+ dias de dados (29/10 a 04/12/2026) processados ponta a ponta")
 
     # Coluna esquerda: funil e custo
     texto(s, 0.5, 1.35, 4.3, 0.35, "Funil FinOps — LLM em só 8,7% dos itens", tamanho=14,
@@ -424,36 +425,35 @@ def slide_4_resultados(prs):
     funil = [("8.874", "proposições no DW", 4.3, AZUL_ESCURO),
              ("8.798", "classificadas por embeddings", 4.0, AZUL),
              ("763", "críticas → resumo gpt-4o-mini", 3.6, TURQUESA),
-             ("111", "PL·PLP·PEC·MPV → alerta (50 enviados)", 3.2, AMBAR)]
+             ("111", "PL·PLP·PEC·MPV → 50 enviados, 13 na fila", 3.2, AMBAR)]
     for i, (valor, rotulo, w, cor) in enumerate(funil):
         x = 0.5 + (4.3 - w) / 2
         caixa(s, x, 1.72 + i * 0.47, w, 0.42, cor,
               conteudo=[(f"{valor}  {rotulo}", {"tamanho": 11, "negrito": True})])
 
     # Custo real x meta (barra de progresso) + print do painel de gastos da OpenAI
-    texto(s, 0.5, 3.66, 4.3, 0.35, "Custo de IA: ≈ US$ 0,055 de US$ 0,50 (≈ 11% da meta)",
+    texto(s, 0.5, 3.66, 4.3, 0.35, "Custo de IA: US$ 0,06 de US$ 0,50 (12% da meta)",
           tamanho=13, negrito=True, cor=AZUL_ESCURO)
     caixa(s, 0.5, 4.05, 4.3, 0.26, RGBColor(0xDD, 0xE3, 0xEA), forma=MSO_SHAPE.RECTANGLE)
     caixa(s, 0.5, 4.05, 4.3 * CUSTO_REAL / META_CUSTO, 0.26, TURQUESA, forma=MSO_SHAPE.RECTANGLE)
-    texto(s, 0.5, 4.32, 3.2, 0.25, "Carga histórica US$ 0,051 (medido) + diárias até 04/12 ≈ US$ 0,004",
+    texto(s, 0.5, 4.32, 3.2, 0.25, "Carga histórica: 326 mil tokens embedding + 164 mil gpt-4o-mini",
           tamanho=8, cor=CINZA)
     texto(s, 3.6, 4.32, 1.2, 0.25, "meta US$ 0,50", tamanho=8, cor=CINZA, alinhar=PP_ALIGN.RIGHT)
     foto = s.shapes.add_picture(str(PRINT_OPENAI_GASTOS), Inches(0.6), Inches(4.62), width=Inches(4.1))
     foto.line.color.rgb = RGBColor(0xC9, 0xD3, 0xDE)
-    texto(s, 0.5, 6.73, 4.3, 0.3, "Painel de gastos da OpenAI · 27/11 a 03/12: US$ 0,05, com as execuções diárias",
+    texto(s, 0.5, 6.73, 4.3, 0.3, "Painel de gastos da OpenAI · 29/11 a 05/12 · inclui as execuções diárias",
           tamanho=8, cor=CINZA, alinhar=PP_ALIGN.CENTER)
 
     # Faixa superior direita: print da consulta ao vivo no Supabase
-    texto(s, 4.95, 1.35, 7.9, 0.35, "Evidência: consulta ao vivo no Supabase (01/12/2026)",
+    texto(s, 4.95, 1.35, 7.9, 0.35, "Evidência: consulta ao vivo no Supabase (04/12/2026)",
           tamanho=14, negrito=True, cor=AZUL_ESCURO)
     foto = s.shapes.add_picture(str(PRINT_SUPABASE_CONTAGENS), Inches(4.95), Inches(1.75),
                                 width=Inches(7.9))
     foto.line.color.rgb = RGBColor(0xC9, 0xD3, 0xDE)
     texto(s, 4.95, 2.27, 7.9, 0.5, [
-        ("Em 04/12: 8.874 proposições · 8.798 classificadas · 763 com resumo · "
-         "50 alertas enviados · 0 duplicatas", {"tamanho": 11, "negrito": True, "cor": TURQUESA}),
-        ("Print de 01/12. Números do slide conferidos em 04/12 com sql/04_auditoria_etapa5.sql "
-         "(só consultas de leitura).",
+        ("Mesmos números do funil · 0 duplicatas e 0 órfãos (sql/04_auditoria_etapa5.sql)",
+         {"tamanho": 11, "negrito": True, "cor": TURQUESA}),
+        ("Print anterior à marcação do histórico como notificado (sql/05); os 50 são os envios reais.",
          {"tamanho": 9, "cor": CINZA}),
     ])
 
@@ -501,7 +501,7 @@ def slide_5_governanca(prs):
     lista(s, 6.95, 1.98, 5.8, 2.65, [
         [("Ambiguidade de embeddings: ", True), ("~3 de 4 corretos em amostra de 60 PLs", False)],
         (1, "→ reforçar âncoras e limiar mínimo de similaridade"),
-        [("Substitutivos com numero = 0 ", True), ("aparecem como \"2/0\"", False)],
+        [("Substitutivos com ano = 0 ", True), ("aparecem como \"1/0\"", False)],
         (1, "→ tratar na padronização (Silver)"),
         [("Banco × scripts SQL: ", True), ("FK não prevista parou a carga em 04/12", False)],
         (1, "→ resolvido: sql/03 aplicado a cada carga ✓"),
@@ -515,8 +515,8 @@ def slide_5_governanca(prs):
                                 width=Inches(12.35))
     foto.line.color.rgb = RGBColor(0xC9, 0xD3, 0xDE)
     texto(s, 0.5, 6.65, 12.35, 0.3,
-          "notificado_telegram separa o que já foi enviado · SBT/PDL/REQ são críticas mas ficam fora "
-          "dos alertas (só PL/PLP/PEC/MPV) · SBT \"2/0\" = substitutivo sem número · similaridade 0,40–0,56",
+          "As 5 mais recentes ainda não foram enviadas · PDL e SBT são críticas mas ficam fora dos alertas: "
+          "só a MPV e o PL vão para o Telegram · SBT \"1/0\" = substitutivo sem ano · similaridade 0,37–0,48",
           tamanho=10, cor=CINZA)
     notas(s, NOTAS[4])
 

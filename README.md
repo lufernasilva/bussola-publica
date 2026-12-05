@@ -2,7 +2,7 @@
 
 Pipeline completo de **Engenharia de Dados**, **Inteligência Artificial Híbrida (FinOps)** e **Automação** para monitoramento ativo da Câmara dos Deputados, desenvolvido pelo squad do programa de **Pós-Graduação em Engenharia de Dados, IA Generativa e Automação (XPeriun)**.
 
-> **Em números (37 dias de dados, 29/10 a 04/12/2026):** 8.874 proposições, 2.288 votações e 170.035 despesas no Supabase · 8.798 proposições classificadas por IA · 763 resumos executivos gerados · 50 alertas enviados no Telegram (10 por dia, às 06h) · **custo total de IA ≈ US$ 0,055** (≈ 11% da meta de US$ 0,50).
+> **Em números (36+ dias de dados, 29/10 a 04/12/2026):** 8.874 proposições, 2.288 votações e 170.035 despesas no Supabase · 8.798 proposições classificadas por IA · 763 resumos executivos gerados · 50 alertas enviados no Telegram (10 por dia, às 06h) · **custo total de IA US$ 0,06** (12% da meta de US$ 0,50), confirmado no painel de gastos da OpenAI.
 
 ---
 
@@ -73,7 +73,8 @@ bussola-publica/
 │   ├── 01_etapa2_supabase.sql   # Expansão DW (dim_tempo, fato_votacoes, fato_despesas, colunas de IA e alertas)
 │   ├── 02_bussola_reader.sql    # Usuário somente leitura para avaliação (permissões, RLS e limites)
 │   ├── 03_alinhar_ddl.sql       # Alinha os scripts ao banco real (aplicado pela própria carga)
-│   └── 04_auditoria_etapa5.sql  # Consultas de auditoria da Etapa 5 (só SELECT; roda com o bussola_reader)
+│   ├── 04_auditoria_etapa5.sql  # Consultas de auditoria da Etapa 5 (só SELECT; roda com o bussola_reader)
+│   └── 05_anti_spam_legado.sql  # Marca o histórico anterior a 01/12 como notificado (anti-spam)
 ├── src/
 │   ├── etl_camara.py            # Etapa 1: extração e padronização da API da Câmara
 │   ├── carga_supabase.py        # Etapa 2: carga incremental com UPSERT a partir de data/silver/
@@ -143,7 +144,7 @@ Edite o arquivo `.env` com suas credenciais reais (`DATABASE_URL`, `OPENAI_API_K
 > **Como descobrir o `TELEGRAM_CHAT_ID` de um grupo:** adicione o bot ao grupo, mencione `@bussola_publica_alerta_bot` em uma mensagem e abra `https://api.telegram.org/bot<SEU_TOKEN>/getUpdates`; o ID negativo do supergrupo está em `message.chat.id` (no projeto: `-1005783137024`).
 
 ### 3️⃣ Inicialização do Banco de Dados
-Execute os scripts da pasta `sql/` em ordem numérica no **SQL Editor** do Supabase (`00_fase0_init.sql`, `01_etapa2_supabase.sql`, `02_bussola_reader.sql` e `03_alinhar_ddl.sql`; o `01` e o `03` também são aplicados automaticamente a cada carga; o `04` é só de consulta, para auditar a entrega) para criar as tabelas dimensão, tabelas fato, colunas de IA/alertas e o usuário somente leitura. Depois de rodar o `02`, defina a senha do `bussola_reader` direto no SQL Editor (`ALTER ROLE bussola_reader PASSWORD '...';`): ela não fica versionada no script.
+Execute os scripts da pasta `sql/` em ordem numérica no **SQL Editor** do Supabase (`00_fase0_init.sql`, `01_etapa2_supabase.sql`, `02_bussola_reader.sql` e `03_alinhar_ddl.sql`; o `01` e o `03` também são aplicados automaticamente a cada carga; o `04` é só de consulta, para auditar a entrega; o `05` marca o histórico como já notificado e só deve rodar depois da carga histórica) para criar as tabelas dimensão, tabelas fato, colunas de IA/alertas e o usuário somente leitura. Depois de rodar o `02`, defina a senha do `bussola_reader` direto no SQL Editor (`ALTER ROLE bussola_reader PASSWORD '...';`): ela não fica versionada no script.
 
 ### 4️⃣ Execução do Pipeline (Etapas 1 a 3)
 ```bash
@@ -204,8 +205,9 @@ Depois, em `http://localhost:5678`:
 5. **Idempotência e FinOps na Etapa 3**: o script só busca linhas com `tema_ia IS NULL` (classificação) e `resumo_executivo IS NULL` (resumo), e grava em lotes de 100 com `commit` a cada lote. Se cair no meio, o que já foi pago fica salvo e nunca é reprocessado. A opção `--simulacao` permitiu testar com 10 e 60 proposições antes de rodar a base inteira.
 6. **Alertas só do que interessa ao cliente**: o n8n envia apenas proposições críticas com resumo dos tipos **PL, PLP, PEC e MPV** (111 das 763 críticas), no máximo 10 por dia. Emendas e substitutivos ficam no banco, mas não poluem o Telegram.
 7. **Idempotência nativa no banco (`notificado_telegram`)**: o n8n consulta só `is_tema_critico = TRUE AND notificado_telegram = FALSE` e marca a flag logo após cada envio, impedindo alertas duplicados.
-8. **Carga incremental (`UPSERT`)**: `ON CONFLICT` no PostgreSQL atualiza os dados da API sem tocar nas colunas de IA e de notificação, preservando o trabalho já feito.
-9. **n8n self-hosted em vez de n8n Cloud**: o n8n local consegue rodar o pipeline Python inteiro (nó *Execute Command*) e é gratuito; o n8n Cloud não executa scripts locais e o teste grátis dura 14 dias. A contrapartida é que o computador precisa estar ligado às 06h.
+8. **Anti-spam do histórico**: as proposições críticas anteriores a 01/12 (dia em que os alertas diários começaram) foram marcadas como notificadas sem data de envio ([`sql/05_anti_spam_legado.sql`](./sql/05_anti_spam_legado.sql)). Assim o Telegram só recebe proposições novas, e `notificado_em` separa o que foi enviado de verdade (preenchido) do legado suprimido (vazio).
+9. **Carga incremental (`UPSERT`)**: `ON CONFLICT` no PostgreSQL atualiza os dados da API sem tocar nas colunas de IA e de notificação, preservando o trabalho já feito.
+10. **n8n self-hosted em vez de n8n Cloud**: o n8n local consegue rodar o pipeline Python inteiro (nó *Execute Command*) e é gratuito; o n8n Cloud não executa scripts locais e o teste grátis dura 14 dias. A contrapartida é que o computador precisa estar ligado às 06h.
 
 ### 🏷️ Temas de referência
 | Tema | Crítico? | Proposições |
@@ -268,9 +270,9 @@ O desenvolvimento segue um roadmap de **14 dias** dividido em 4 frentes paraleli
 
 | Subtarefa da Etapa 5 | Responsáveis | O que entregam na prática | Resultado (auditoria de 04/12/2026) |
 | :--- | :--- | :--- | :--- |
-| **5.1. Carga Histórica (30+ dias)** | **João Marcelo** & **Robson** | Executam o pipeline retroativo para 30+ dias, conferem volume, integridade referencial e ausência de duplicatas no Supabase. | ✅ 37 dias (29/10 a 04/12) · 8.874 proposições, 2.288 votações, 170.035 despesas · 0 duplicatas · 0 órfãos nas chaves estrangeiras. |
-| **5.2. Processamento IA em Lote & Auditoria FinOps** | **Rayanne** & **Leonardo** | Rodam a classificação (`text-embedding-3-small`) e os resumos seletivos (`gpt-4o-mini`) sobre todo o histórico carregado, consolidando o relatório final de tokens e custo total (validando a meta < US$ 0,50). | ✅ 100% do histórico com ementa classificado (0 pendentes) · 763 resumos (0 pendentes) · ≈ US$ 0,055 no total. |
-| **5.3. Agendamento Ativo & Teste Ponta a Ponta** | **Camila** | Ativa o agendamento recorrente no n8n, dispara os alertas dos novos temas críticos no Telegram e valida que o histórico não gera spam (controle via `notificado_telegram`). | ✅ Alertas saindo todo dia desde 01/12 (10 por execução) · 50 enviados, nenhum repetido · 61 na fila. |
+| **5.1. Carga Histórica (30+ dias)** | **João Marcelo** & **Robson** | Executam o pipeline retroativo para 30+ dias, conferem volume, integridade referencial e ausência de duplicatas no Supabase. | ✅ 36+ dias (29/10 a 04/12) · 8.874 proposições, 2.288 votações, 170.035 despesas · 0 duplicatas · 0 órfãos nas chaves estrangeiras. |
+| **5.2. Processamento IA em Lote & Auditoria FinOps** | **Rayanne** & **Leonardo** | Rodam a classificação (`text-embedding-3-small`) e os resumos seletivos (`gpt-4o-mini`) sobre todo o histórico carregado, consolidando o relatório final de tokens e custo total (validando a meta < US$ 0,50). | ✅ 100% do histórico com ementa classificado (0 pendentes) · 763 resumos (0 pendentes) · US$ 0,06 no total (painel da OpenAI). |
+| **5.3. Agendamento Ativo & Teste Ponta a Ponta** | **Camila** | Ativa o agendamento recorrente no n8n, dispara os alertas dos novos temas críticos no Telegram e valida que o histórico não gera spam (controle via `notificado_telegram`). | ✅ Histórico anterior a 01/12 marcado como notificado (`sql/05`) · alertas saindo todo dia desde 01/12 (10 por execução) · 50 enviados, nenhum repetido · 13 novos na fila. |
 | **5.4. Governança, Evidências & Entrega Final** | **Luiz Fernando** | Coordena o *merge* final na `main`, consolida o `README.md` com métricas reais de execução/custos, organiza as evidências (Supabase, n8n e Telegram) e fecha a entrega do MBA. | ✅ Métricas deste README, evidências em `docs/` e consultas de auditoria versionadas em [`sql/04_auditoria_etapa5.sql`](./sql/04_auditoria_etapa5.sql). |
 
 ---
@@ -303,7 +305,7 @@ SELECT
     (SELECT COUNT(*) FROM fato_proposicoes)                               AS proposicoes,
     (SELECT COUNT(*) FROM fato_proposicoes WHERE tema_ia IS NOT NULL)     AS classificadas_ia,
     (SELECT COUNT(*) FROM fato_proposicoes WHERE resumo_executivo IS NOT NULL) AS com_resumo,
-    (SELECT COUNT(*) FROM fato_proposicoes WHERE notificado_telegram)     AS alertas_enviados,
+    (SELECT COUNT(*) FROM fato_proposicoes WHERE notificado_em IS NOT NULL) AS alertas_enviados,
     (SELECT COUNT(*) FROM fato_votacoes)                                  AS votacoes,
     (SELECT COUNT(*) FROM fato_despesas)                                  AS despesas,
     (SELECT MIN(data_apresentacao)::date FROM fato_proposicoes)           AS data_inicial,
@@ -333,23 +335,22 @@ LIMIT 5;
 * **Status da carga DW (Etapas 1–2):** Populado e validado no Supabase via `UPSERT`; usuário `bussola_reader` criado.
 > Números da auditoria de fechamento da Etapa 5, em 04/12/2026 ([`sql/04_auditoria_etapa5.sql`](./sql/04_auditoria_etapa5.sql), só consultas de leitura).
 
-* **Volume histórico ingerido (37 dias, 29/10 a 04/12/2026):** 8.874 proposições, 2.288 votações, 170.035 despesas, 515 deputados, 21 partidos e 730 dias na `dim_tempo`, somando mais de 182 mil registros.
+* **Volume histórico ingerido (36+ dias, 29/10 a 04/12/2026):** 8.874 proposições, 2.288 votações, 170.035 despesas, 515 deputados, 21 partidos e 730 dias na `dim_tempo`, somando mais de 182 mil registros.
 * **Qualidade da carga:** 0 duplicatas nas três tabelas fato e 0 órfãos nas chaves estrangeiras (despesa → deputado e data, votação → data, deputado → partido). 275 votações são de proposições apresentadas antes da janela extraída; é esperado, já que a Câmara também vota proposições antigas, e por isso essa FK não existe (ver `sql/03_alinhar_ddl.sql`).
 * **Proposições classificadas via Embeddings:** 8.798 (100% das que têm ementa, 0 pendentes; 76 vieram da API sem ementa e ficam de fora).
 * **Proposições de tema crítico:** 763 (Tributário e Fiscal 510 · Saúde Pública 154 · Tecnologia e IA 99); 111 delas são PL, PLP, PEC ou MPV e viram alerta.
 * **Resumos gerados (`gpt-4o-mini`, só temas críticos):** 763, 0 pendentes (o LLM foi acionado em ~9% das proposições classificadas).
 * **Custo da carga histórica completa (até 27/11, medido pelo script):** **US$ 0,051**: 326.335 tokens de embedding + 119.883 tokens de entrada e 44.584 de saída no `gpt-4o-mini`.
-* **Custo acumulado (painel de gastos da OpenAI, 27/11 a 03/12/2026):** **US$ 0,05**, já incluindo as execuções diárias.
-* **Custo total estimado até 04/12:** **≈ US$ 0,055** (≈ 11% da meta de US$ 0,50). As execuções diárias classificaram mais 1.269 proposições e geraram mais 52 resumos (≈ US$ 0,004, calculado pela média de tokens por item da carga histórica). Cada dia custa frações de centavo, porque só proposições novas são processadas.
-* **Alertas no Telegram:** 50 enviados e marcados como notificados (10 em 01/12, 20 em 02/12, 10 em 03/12 e 10 em 04/12); os 61 restantes saem em lotes de até 10 por dia.
-* **Controle anti-spam do histórico:** em vez de marcar o legado como já notificado, o histórico entra no Telegram aos poucos: só PL, PLP, PEC e MPV e no máximo 10 por execução, dos mais recentes para os mais antigos. Nenhum alerta saiu repetido.
+* **Custo total (painel de gastos da OpenAI, 29/11 a 05/12/2026):** **US$ 0,06** (12% da meta de US$ 0,50), somando a carga histórica e todas as execuções diárias. Cada execução diária custa frações de centavo, porque só proposições novas são processadas.
+* **Alertas no Telegram:** 50 enviados de verdade (10 em 01/12, 20 em 02/12, 10 em 03/12 e 10 em 04/12), nenhum repetido; 13 proposições novas (02 a 04/12) estão na fila.
+* **Controle anti-spam do histórico:** 649 proposições críticas anteriores a 01/12 que não tinham sido enviadas foram marcadas como notificadas, sem data de envio (`sql/05_anti_spam_legado.sql`); 48 delas eram PL, PLP, PEC ou MPV e estavam na fila. Além disso, o n8n só envia PL, PLP, PEC e MPV e no máximo 10 por execução.
 
 ---
 
 ## ⚠️ Limitações Conhecidas & Próximos Passos
 
 * **Erros pontuais de classificação**: em uma amostra de 60 projetos de lei, ~3 em cada 4 temas estavam corretos. Exemplos de erro: "reconhecimento de terreiros de matriz africana" caiu em Saúde Pública (a ementa fala em "promoção da saúde comunitária"). Próximo passo: reforçar as descrições dos temas (Educação e Trabalho aparecem pouco) e usar um limite mínimo de similaridade antes de marcar como crítico. Nas críticas, a similaridade vai de 0,26 a 0,74 (mediana 0,46). Na análise de 01/12, um limiar de 0,40 deixaria para revisão 17 dos 98 alertas possíveis na época, como o PL 5892/2026 (cigarros eletrônicos → Tecnologia e IA, 0,38), e manteria casos claros como o PL 5988/2026 (algoritmos de redes sociais, 0,53).
-* **Substitutivos sem número**: a API traz `numero = 0` para substitutivos, que aparecem como "2/0".
+* **Substitutivos sem ano**: a API traz `ano = 0` para substitutivos (com numeração própria), que aparecem como "1/0".
 * **Scripts SQL x banco real** *(resolvido)*: o banco tinha uma chave estrangeira em `fato_votacoes.id_proposicao` que o desenho não previa e as colunas `uri` e `atualizado_em` fora dos scripts. Em 04/12/2026 a FK derrubou a carga diária quando a Câmara votou uma proposição antiga (fora da janela extraída). O `sql/03_alinhar_ddl.sql` remove a FK e registra as colunas, e a Etapa 2 o aplica a cada execução.
 * **n8n local**: o agendamento depende do computador ligado às 06h. Alternativa já disponível: GitHub Actions para o Python + n8n Cloud para os alertas (seção 5 de "Como Rodar").
 * **Ignore SSL Issues**: aceito para o projeto acadêmico; em produção, o certificado do Supabase deve ser configurado como confiável.

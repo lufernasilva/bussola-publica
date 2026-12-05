@@ -1,7 +1,7 @@
 # 🧭 Bússola Pública — Apresentação Executiva (Pitch em 6 slides)
 
 > **Duração estimada:** ~4,5 minutos (≈ 45 s por slide).
-> **Fonte dos números:** auditoria de fechamento da Etapa 5 em 04/12/2026 (`sql/04_auditoria_etapa5.sql`, dados de 29/10 a 04/12, iguais aos do `README.md`), painel de gastos da OpenAI (27/11 a 03/12/2026) e log da execução completa de `src/ia_classificacao.py` (tokens). Única estimativa: o custo de 04/12 (≈ US$ 0,004 somados aos US$ 0,051 medidos), calculado pela média de tokens por item da carga histórica.
+> **Fonte dos números:** auditoria de fechamento da Etapa 5 em 04/12/2026 (`sql/04_auditoria_etapa5.sql`, dados de 29/10 a 04/12, iguais aos do `README.md`), painel de gastos da OpenAI (29/11 a 05/12/2026) e log da execução completa de `src/ia_classificacao.py` (tokens). Nenhuma métrica foi estimada.
 > **Versão visual:** `docs/Bussola_Publica_Pitch.pptx` (gerada por `docs/gerar_pitch_pptx.py`). O roteiro de fala está nas notas do apresentador.
 > **Segurança:** nenhuma credencial, token ou string de conexão aparece nos slides. O acesso de leitura é citado apenas como "usuário read-only `bussola_reader`".
 
@@ -16,14 +16,14 @@
 - Pós-Graduação em Engenharia de Dados, IA Generativa e Automação (XPeriun)
 - Squad: Luiz Fernando · João Marcelo · Robson · Rayanne · Leonardo · Camila
 - 3 indicadores de impacto:
-  - **181 mil+ registros** no Data Warehouse em 37 dias (8.874 proposições · 2.288 votações · 170.035 despesas)
+  - **181 mil+ registros** no Data Warehouse em 36+ dias (8.874 proposições · 2.288 votações · 170.035 despesas)
   - **8.798 proposições** classificadas por IA (100% das que têm ementa)
-  - **≈ US$ 0,055** de custo total de IA (≈ 11% da meta de US$ 0,50)
+  - **US$ 0,06** de custo total de IA (12% da meta de US$ 0,50)
 
 **Sugestão visual:** capa com o nome do projeto, faixa com os 6 integrantes e 3 "cartões" de KPI em destaque.
 
 **Roteiro de fala (~45 s)**
-> "Boa noite. Somos o squad do Bússola Pública, projeto da Pós em Engenharia de Dados, IA Generativa e Automação. Eu sou o Luiz Fernando, e trabalhei com o João Marcelo, o Robson, a Rayanne, o Leonardo e a Camila. Em uma frase: transformamos o volume bruto da Câmara dos Deputados em alertas executivos que chegam no Telegram às seis da manhã. Três números resumem o resultado: mais de 181 mil registros carregados em 37 dias de dados, 8.798 proposições classificadas por inteligência artificial e um custo total de IA de cerca de cinco centavos e meio de dólar, uns 11% do orçamento que nos demos. Vou mostrar como chegamos lá."
+> "Boa noite. Somos o squad do Bússola Pública, projeto da Pós em Engenharia de Dados, IA Generativa e Automação. Eu sou o Luiz Fernando, e trabalhei com o João Marcelo, o Robson, a Rayanne, o Leonardo e a Camila. Em uma frase: transformamos o volume bruto da Câmara dos Deputados em alertas executivos que chegam no Telegram às seis da manhã. Três números resumem o resultado: mais de 181 mil registros carregados em pouco mais de um mês de dados, 8.798 proposições classificadas por inteligência artificial e um custo total de IA de seis centavos de dólar, 12% do orçamento que nos demos. Vou mostrar como chegamos lá."
 
 ---
 
@@ -74,27 +74,25 @@
 ## Slide 4 — Demo & Resultados Reais
 
 **Título:** Resultados reais, custo de centavos
-**Subtítulo:** 37 dias de dados (29/10 a 04/12/2026) processados ponta a ponta
+**Subtítulo:** 36+ dias de dados (29/10 a 04/12/2026) processados ponta a ponta
 
 **Tópicos visuais**
 - **Volume no DW**: 8.874 proposições · 2.288 votações · 170.035 despesas · 515 deputados · 21 partidos
 - **Qualidade**: 0 duplicatas e 0 órfãos nas chaves estrangeiras (auditoria de 04/12)
-- **Funil de IA**: 8.874 no DW → 8.798 classificadas (76 sem ementa na API) → 763 críticas com resumo → 111 elegíveis a alerta (PL, PLP, PEC, MPV) → 50 já enviados
+- **Funil de IA**: 8.874 no DW → 8.798 classificadas (76 sem ementa na API) → 763 críticas com resumo → 111 elegíveis a alerta (PL, PLP, PEC, MPV) → 50 enviados · 48 do histórico marcados como notificados (anti-spam) · 13 novos na fila
 - **FinOps**: o LLM foi acionado em apenas **8,7%** das proposições (763 de 8.798)
-- **Custo total de IA: ≈ US$ 0,055** vs. meta de **US$ 0,50** (≈ 11%)
-  - Painel de gastos da OpenAI (27/11 a 03/12, incluindo as execuções diárias): US$ 0,05
+- **Custo total de IA: US$ 0,06** (painel de gastos da OpenAI, 29/11 a 05/12, incluindo as execuções diárias) vs. meta de **US$ 0,50** (12%)
   - Carga histórica completa: US$ 0,051, com 326.335 tokens de embedding e 119.883 de entrada + 44.584 de saída no `gpt-4o-mini`
-  - Execuções diárias até 04/12: mais 1.269 classificações e 52 resumos, ≈ US$ 0,004 (estimado pela média de tokens por item)
 
 **Sugestão visual (evidências)**
 - **Funil** 8.874 → 8.798 → 763 → 111 e **barra de progresso** com o custo real contra a meta.
-- **Print da OpenAI**: `docs/openai_gastos.png`, o gráfico de gastos de 27/11 a 03/12, recortado sem o menu lateral, os filtros e o limite da organização.
-- **Print do Supabase**: `docs/supabase_contagens.png`, a grade de resultados da consulta de volumes **em 01/12** (7.600 · 7.529 · 711 · 40). A legenda avisa que os números do slide foram conferidos de novo em 04/12.
+- **Print da OpenAI**: `docs/openai_gastos.png`, o gráfico de gastos de 29/11 a 05/12 (US$ 0,06), recortado sem o menu lateral, os filtros e o limite da organização.
+- **Print do Supabase**: `docs/supabase_contagens.png`, a grade de resultados da consulta de volumes em 04/12, com os mesmos números do funil. Foi tirado antes da marcação do legado: hoje `notificado_telegram` também conta o histórico suprimido, e os 50 envios reais são os que têm `notificado_em` preenchido.
 - **Print do n8n**: `docs/n8n_execucao_sucesso.jpg`, que mostra "Workflow executed successfully" com 10 itens passando por *Buscar alertas pendentes → Enviar alerta no Telegram → Marcar como notificada*.
 - **Print do Telegram**: `docs/telegram_alerta.png`, o grupo **Bússola Pública - Alertas** com o alerta das 06:00 do PL 5892/2026 (*Tecnologia e Inteligência Artificial*), com tema, resumo de 3 linhas e link da Câmara.
 
 **Roteiro de fala (~45 s)**
-> "Agora os resultados reais, direto do banco. São 8.874 proposições, quase 2.300 votações e 170 mil registros de despesas, sem nenhuma duplicata. A IA classificou 8.798 proposições, todas as que têm ementa. Dessas, 763 caíram em temas críticos e receberam resumo, e 111 são projetos que viram alerta; 50 já foram enviados, dez por dia. Repare no funil: o modelo caro foi usado em menos de 9% dos itens. Por isso o custo total de IA ficou em cerca de cinco centavos e meio de dólar, contra uma meta de cinquenta; o painel da própria OpenAI confirma cinco centavos até o dia 3, já contando as execuções diárias. Abaixo, o workflow do n8n executado com sucesso e um alerta real que chegou às seis da manhã no grupo, sobre o PL 5892, de cigarros eletrônicos."
+> "Agora os resultados reais, direto do banco. São 8.874 proposições, quase 2.300 votações e 170 mil registros de despesas, sem nenhuma duplicata. A IA classificou 8.798 proposições, todas as que têm ementa. Dessas, 763 caíram em temas críticos e receberam resumo, e 111 são projetos que viram alerta; 50 já foram enviados, dez por dia. O histórico anterior a primeiro de dezembro foi marcado como já notificado, para não virar spam: só proposições novas entram na fila. Repare no funil: o modelo caro foi usado em menos de 9% dos itens. Por isso o custo total de IA foi de seis centavos de dólar, contra uma meta de cinquenta, e o painel da própria OpenAI confirma esse valor já contando as execuções diárias. Abaixo, o workflow do n8n executado com sucesso e um alerta real que chegou às seis da manhã no grupo, sobre o PL 5892, de cigarros eletrônicos."
 
 ---
 
@@ -105,25 +103,25 @@
 
 **Tópicos visuais — Boas práticas aplicadas**
 - Git-flow com `main` protegida, branches `feat/` `fix/` `docs/` e PR com revisão de pelo menos 1 colega
-- Idempotência em todas as camadas: `UPSERT`, `tema_ia IS NULL`, `resumo_executivo IS NULL`, `notificado_telegram`
+- Idempotência em todas as camadas: `UPSERT`, `tema_ia IS NULL`, `resumo_executivo IS NULL`, `notificado_telegram` (com o histórico anterior a 01/12 marcado como notificado, `sql/05_anti_spam_legado.sql`)
 - Credenciais isoladas em `.env` (fora do Git) e em *Secrets* do GitHub Actions; chave OpenAI com escopo e orçamento restritos
 - Usuário **read-only `bussola_reader`** para consulta e auditoria do banco (permissões versionadas em `sql/02_bussola_reader.sql`); RLS ligado nas tabelas
 - Log de tokens e custo em toda execução de IA
 
 **Tópicos visuais — Limitações mapeadas**
 - **Ambiguidade de embeddings**: em amostra de 60 PLs, ~3 de cada 4 temas corretos (ex.: "terreiros de matriz africana" → Saúde Pública)
-- **Substitutivos com `numero = 0`** aparecem como "2/0"
+- **Substitutivos com `ano = 0`** aparecem como "1/0"
 - **Banco divergente dos scripts** *(resolvido em 04/12)*: uma chave estrangeira não prevista em `fato_votacoes` interrompeu a carga diária quando a Câmara votou uma proposição antiga. O `sql/03_alinhar_ddl.sql` corrige o banco e é aplicado a cada carga
 - **n8n local** depende do computador ligado às 06h
 
 **Sugestão visual:** duas colunas "✅ Boas práticas" × "⚠️ Limitação conhecida → mitigação" e, abaixo, o print `docs/supabase_amostra_resumos.png` com as 5 proposições mais recentes que têm resumo. Ele mostra, com dados reais:
-- **Idempotência**: `notificado_telegram = true` nos PLs já enviados e `false` nos demais.
-- **Filtro de relevância**: SBT, PDL e REQ são críticas e têm resumo, mas ficam fora dos alertas.
-- **Limitação real**: o substitutivo SBT aparece como "2/0" (`numero = 2`, `ano = 0`).
-- **Confiança**: similaridades entre 0,40 e 0,56, o que justifica o limiar mínimo proposto no slide 6.
+- **Fila de alertas**: as 5 mais recentes (posteriores a 01/12) estão com `notificado_telegram = false`, ou seja, ainda não foram enviadas.
+- **Filtro de relevância**: PDL e SBT são críticas e têm resumo, mas ficam fora dos alertas; só a MPV 1404/2026 e o PL 6098/2026 vão para o Telegram.
+- **Limitação real**: os substitutivos SBT aparecem como "1/0" (`numero = 1`, `ano = 0`).
+- **Confiança**: similaridades entre 0,37 e 0,48, o que justifica o limiar mínimo proposto no slide 6.
 
 **Roteiro de fala (~45 s)**
-> "Sobre governança. Trabalhamos com Git-flow: ninguém commita direto na main, tudo passa por pull request revisado. Cada camada do pipeline é idempotente, então podemos rodar quantas vezes quisermos sem duplicar dado, sem pagar a IA duas vezes e sem repetir alerta. Credenciais ficam fora do repositório, e o acesso para avaliação é feito por um usuário somente leitura, o bussola_reader. Também queremos ser transparentes sobre o que não está perfeito: em uma amostra manual, cerca de três em cada quatro temas estavam corretos; substitutivos chegam da API sem número, como o SBT 2/0 que aparece neste print do banco; uma divergência entre o banco e os scripts SQL chegou a parar a carga do dia 4 e já foi corrigida com um script versionado que roda a cada carga; e a versão local do n8n depende de um computador ligado. O mesmo print mostra a idempotência funcionando: o que já foi enviado fica marcado como notificado."
+> "Sobre governança. Trabalhamos com Git-flow: ninguém commita direto na main, tudo passa por pull request revisado. Cada camada do pipeline é idempotente, então podemos rodar quantas vezes quisermos sem duplicar dado, sem pagar a IA duas vezes e sem repetir alerta. Credenciais ficam fora do repositório, e o acesso para avaliação é feito por um usuário somente leitura, o bussola_reader. Também queremos ser transparentes sobre o que não está perfeito: em uma amostra manual, cerca de três em cada quatro temas estavam corretos; substitutivos chegam da API sem número, como o SBT 1/0 que aparece neste print do banco; uma divergência entre o banco e os scripts SQL chegou a parar a carga do dia 4 e já foi corrigida com um script versionado que roda a cada carga; e a versão local do n8n depende de um computador ligado. O mesmo print mostra o filtro funcionando: das cinco proposições mais recentes, só a MPV e o PL vão virar alerta."
 
 ---
 
@@ -158,5 +156,5 @@
 - [x] Prints do Supabase inseridos (slide 4: volumes; slide 5: amostra de resumos). Recortes salvos só com a grade de resultados.
 - [x] Prints da OpenAI (gastos) e do grupo do Telegram inseridos no slide 4.
 - [x] Números do `README.md` e dos slides alinhados com o banco em 04/12/2026 (`sql/04_auditoria_etapa5.sql`).
-- [ ] Opcional: tirar um print novo da consulta de volumes para substituir `docs/supabase_contagens.png` (hoje é de 01/12) e tirar "(01/12/2026)" da legenda no slide 4.
+- [x] Prints do Supabase e da OpenAI atualizados em 04/12.
 - [ ] Se o banco mudar até o dia da apresentação, atualizar os números em `docs/gerar_pitch_pptx.py` e rodar `python docs/gerar_pitch_pptx.py` de novo.
