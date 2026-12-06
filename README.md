@@ -172,7 +172,7 @@ Nesta opção, nada depende de um computador ligado:
   1. Em **Settings → Secrets and variables → Actions**, cadastre os secrets `DATABASE_URL` e `OPENAI_API_KEY`.
   2. Em **Actions → Pipeline diário → Run workflow**, rode uma vez manualmente para testar.
 
-  ![Histórico do Pipeline diário no GitHub Actions (captura pipeline.png, execuções de 06/12)](./docs/github_actions_execucoes.png)
+  ![Execuções do Pipeline diário no GitHub Actions](./docs/github_actions_execucoes.png)
 
   *O histórico de 06/12 mostra as execuções #6 e #7 iniciadas às 12h49 e 14h15; o painel mensal mais recente contabiliza 8 execuções e 108 minutos.*
 
