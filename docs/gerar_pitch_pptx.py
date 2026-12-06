@@ -24,10 +24,11 @@ from pptx.util import Emu, Inches, Pt
 PASTA_DOCS = Path(__file__).resolve().parent
 ARQUIVO_SAIDA = PASTA_DOCS / "Bussola_Publica_Pitch.pptx"
 PRINT_N8N = PASTA_DOCS / "n8n_execucoes_lista.png"  # lista das execuções agendadas das 06h
-PRINT_SUPABASE_CONTAGENS = PASTA_DOCS / "supabase_contagens.png"      # consulta de volumes (05/12)
-PRINT_SUPABASE_AMOSTRA = PASTA_DOCS / "supabase_amostra_resumos.png"  # últimas proposições com resumo
-PRINT_OPENAI_GASTOS = PASTA_DOCS / "openai_gastos.png"                # painel de gastos (29/11 a 05/12)
-PRINT_TELEGRAM = PASTA_DOCS / "telegram_alerta.png"                   # alerta real no grupo
+PRINT_SUPABASE_CONTAGENS = PASTA_DOCS / "supabase_contagens.png"      # consulta de volumes (06/12)
+PRINT_SUPABASE_ALERTAS = PASTA_DOCS / "supabase_alertas_enviados.png"  # evidência adicional no README
+PRINT_OPENAI_GASTOS = PASTA_DOCS / "openai_gastos.png"                # painel atualizado em 06/12
+PRINT_GHA_METRICAS = PASTA_DOCS / "github_actions_metricas.png"
+PRINT_TELEGRAM = PASTA_DOCS / "telegram_alerta_0512.png"  # alerta de 05/12
 
 # ---------------------------------------------------------------------------
 # Paleta
@@ -46,7 +47,7 @@ BRANCO = RGBColor(0xFF, 0xFF, 0xFF)
 # ---------------------------------------------------------------------------
 # Dados reais (README.md)
 # ---------------------------------------------------------------------------
-TEMAS = [  # (tema, proposições, tipo)  tipo: ruido | critico | normal — banco em 05/12/2026
+TEMAS = [  # (tema, proposições, tipo)  tipo: ruido | critico | normal — banco em 06/12/2026
     ("Tramitação e Procedimentos Internos", 5244, "ruido"),
     ("Comunicação e Radiodifusão", 950, "normal"),
     ("Tributário e Fiscal", 514, "critico"),
@@ -63,7 +64,7 @@ TEMAS = [  # (tema, proposições, tipo)  tipo: ruido | critico | normal — ban
     ("Educação", 93, "normal"),
     ("Trabalho e Previdência", 85, "normal"),
 ]
-CUSTO_REAL = 0.06  # painel de gastos da OpenAI, 29/11 a 05/12
+CUSTO_REAL = 0.06  # painel de gastos da OpenAI, 30/11 a 06/12
 META_CUSTO = 0.50
 
 NOTAS = [  # mesmo texto do roteiro em docs/apresentacao_pitch_6_slides.md
@@ -95,27 +96,20 @@ NOTAS = [  # mesmo texto do roteiro em docs/apresentacao_pitch_6_slides.md
     'Telegram e marca a proposição como notificada para nunca repetir.',
 
     'Agora os resultados reais, direto do banco. São 8.976 proposições, quase 2.300 votações e '
-    '170 mil registros de despesas, sem nenhuma duplicata. A IA classificou 8.900 proposições, '
-    'todas as que têm ementa. Dessas, 771 caíram em temas críticos e receberam resumo, e 115 são'
-    ' projetos que viram alerta; 60 já foram enviados, dez por vez, e o agendamento das seis da manhã roda todo dia desde 3 de dezembro. O histórico anterior a '
-    'primeiro de dezembro foi marcado como já notificado, para não virar spam: só proposições '
-    'novas entram na fila. Repare no funil: o modelo caro foi usado em menos de 9% dos itens. '
-    'Por isso o custo total de IA foi de seis centavos de dólar, contra uma meta de cinquenta, e'
-    ' o painel da própria OpenAI confirma esse valor já contando as execuções diárias. Abaixo, as execuções agendadas do n8n, todo dia às seis, e um alerta real que chegou às seis'
-    ' da manhã no grupo, sobre o PL 5892, de cigarros eletrônicos.',
+    '170 mil registros de despesas, sem duplicatas. A IA classificou 8.900 proposições, todas as '
+    'que têm ementa; 771 ficaram em temas críticos e receberam resumo. Das 115 elegíveis a alerta, '
+    '67 foram enviados. Os 48 alertas elegíveis do histórico foram suprimidos, e não há itens na '
+    'fila. O n8n Cloud executou às seis da manhã de 03 a 06 de dezembro. O custo de IA foi de '
+    'seis centavos de dólar, contra uma meta de cinquenta. O Telegram traz um exemplo real: o PL 6070, '
+    'sobre transparência na venda de passagens aéreas online.',
 
-    'Sobre governança. Trabalhamos com Git-flow: ninguém commita direto na main, tudo passa por '
-    'pull request revisado. Cada camada do pipeline é idempotente, então podemos rodar quantas '
-    'vezes quisermos sem duplicar dado, sem pagar a IA duas vezes e sem repetir alerta. '
-    'Credenciais ficam fora do repositório, e o acesso para avaliação é feito por um usuário '
-    'somente leitura, o bussola_reader. Também queremos ser transparentes sobre o que não está '
-    'perfeito: em uma amostra manual, cerca de três em cada quatro temas estavam corretos; '
-    'substitutivos chegam da API sem número, como o SBT 1/0 que aparece neste print do banco; uma'
-    ' divergência entre o banco e os scripts SQL chegou a parar a carga do dia 4 e já foi '
-    'corrigida com um script versionado que roda a cada carga; e a versão local do n8n depende de'
-    ' um computador ligado. O mesmo print mostra o filtro funcionando: das cinco proposições mais'
-    ' recentes, só a MPV e o PL viraram alerta, e já foram enviados às seis da manhã.',
-
+    'Sobre governança. Temos Git-flow, PR revisado, idempotência, credenciais protegidas e acesso '
+    'read-only para auditoria. Também mostramos os limites: a classificação acertou cerca de três '
+    'em cada quatro temas na amostra; substitutivos podem chegar com ano zero; e uma chave '
+    'estrangeira desalinhada parou a carga em 04/12, já corrigida no sql/03. O painel de Actions '
+    'registra 8 execuções e 108 minutos no mês. Em 06/12, os crons de 03h23 e 05h23 começaram '
+    'às 12h49 e 14h15. O GitHub pode atrasar a fila; avaliar disparar o pipeline via API para '
+    'melhorar a pontualidade.',
     'Para fechar, os próximos passos. Primeiro, precisão, e os dados já mostram o caminho: o PL '
     "5892, sobre cigarros eletrônicos, entrou em Tecnologia por causa da expressão 'dispositivos "
     "eletrônicos', com similaridade de 0,38; já o PL 5988, sobre algoritmos de redes sociais, "
@@ -428,7 +422,7 @@ def slide_4_resultados(prs):
     funil = [("8.976", "proposições no DW", 4.3, AZUL_ESCURO),
              ("8.900", "classificadas por embeddings", 4.0, AZUL),
              ("771", "críticas → resumo gpt-4o-mini", 3.6, TURQUESA),
-             ("115", "PL·PLP·PEC·MPV → 60 enviados, 7 na fila", 3.2, AMBAR)]
+             ("115", "PL·PLP·PEC·MPV → 67 enviados, fila vazia", 3.2, AMBAR)]
     for i, (valor, rotulo, w, cor) in enumerate(funil):
         x = 0.5 + (4.3 - w) / 2
         caixa(s, x, 1.72 + i * 0.47, w, 0.42, cor,
@@ -444,11 +438,11 @@ def slide_4_resultados(prs):
     texto(s, 3.6, 4.32, 1.2, 0.25, "meta US$ 0,50", tamanho=8, cor=CINZA, alinhar=PP_ALIGN.RIGHT)
     foto = s.shapes.add_picture(str(PRINT_OPENAI_GASTOS), Inches(0.6), Inches(4.62), width=Inches(4.1))
     foto.line.color.rgb = RGBColor(0xC9, 0xD3, 0xDE)
-    texto(s, 0.5, 6.73, 4.3, 0.3, "Painel de gastos da OpenAI · 29/11 a 05/12 · inclui as execuções diárias",
+    texto(s, 0.5, 6.73, 4.3, 0.3, "Painel de gastos da OpenAI · 30/11 a 06/12 · inclui as execuções diárias",
           tamanho=8, cor=CINZA, alinhar=PP_ALIGN.CENTER)
 
     # Faixa superior direita: print da consulta ao vivo no Supabase
-    texto(s, 4.95, 1.35, 7.9, 0.35, "Evidência: consulta ao vivo no Supabase (05/12/2026)",
+    texto(s, 4.95, 1.35, 7.9, 0.35, "Evidência: consulta atualizada no Supabase (06/12/2026)",
           tamanho=14, negrito=True, cor=AZUL_ESCURO)
     foto = s.shapes.add_picture(str(PRINT_SUPABASE_CONTAGENS), Inches(4.95), Inches(1.75),
                                 width=Inches(7.9))
@@ -456,7 +450,7 @@ def slide_4_resultados(prs):
     texto(s, 4.95, 2.27, 7.9, 0.5, [
         ("Mesmos números do funil · 0 duplicatas e 0 órfãos (sql/04_auditoria_etapa5.sql)",
          {"tamanho": 11, "negrito": True, "cor": TURQUESA}),
-        ("Notificados 709 = 60 envios reais + 649 do histórico marcados pelo anti-spam (sql/05).",
+        ("Notificados 716 = 67 envios reais + 649 registros históricos marcados pelo anti-spam (sql/05).",
          {"tamanho": 9, "cor": CINZA}),
     ])
 
@@ -467,10 +461,10 @@ def slide_4_resultados(prs):
     foto.line.color.rgb = RGBColor(0xC9, 0xD3, 0xDE)
     texto(s, 6.95, 3.3, 2.1, 3.3, [
         ("Execuções do n8n Cloud", {"tamanho": 10, "cor": CINZA}),
-        ("06:00 de 03, 04 e 05/12, todas concluídas", {"tamanho": 11, "negrito": True, "cor": AZUL_ESCURO, "espaco": 8}),
-        ("10 itens por execução: buscar → enviar → marcar notificada", {"tamanho": 10, "cor": TEXTO, "espaco": 8}),
+        ("06:00 de 03 a 06/12, todas concluídas", {"tamanho": 11, "negrito": True, "cor": AZUL_ESCURO, "espaco": 8}),
+        ("10 por execução até 05/12; 7 em 06/12", {"tamanho": 10, "cor": TEXTO, "espaco": 8}),
         ("Antes: 3 testes (30/11, 01/12 e 02/12), 10 cada", {"tamanho": 10, "cor": TEXTO, "espaco": 8}),
-        ("60 enviados, nenhum repetido; os 10 de 05/12 são todos novos", {"tamanho": 10, "negrito": True, "cor": TURQUESA}),
+        ("67 enviados; 7 em 06/12; fila vazia", {"tamanho": 10, "negrito": True, "cor": TURQUESA}),
     ])
 
     texto(s, 9.2, 2.95, 3.65, 0.35, "Alerta real no Telegram", tamanho=14, negrito=True,
@@ -481,7 +475,7 @@ def slide_4_resultados(prs):
         ("Grupo", {"tamanho": 10, "cor": CINZA}),
         ("Bússola Pública - Alertas", {"tamanho": 11, "negrito": True, "cor": AZUL_ESCURO, "espaco": 10}),
         ("Enviado às 06:00", {"tamanho": 10, "cor": TEXTO}),
-        ("PL 5892/2026", {"tamanho": 11, "negrito": True, "cor": TEXTO}),
+        ("PL 6070/2026", {"tamanho": 11, "negrito": True, "cor": TEXTO}),
         ("Tecnologia e IA", {"tamanho": 10, "cor": TEXTO, "espaco": 10}),
         ("Tema + resumo executivo de 3 linhas + link da Câmara", {"tamanho": 10, "cor": CINZA}),
     ])
@@ -514,19 +508,23 @@ def slide_5_governanca(prs):
         (1, "→ tratar na padronização (Silver)"),
         [("Banco × scripts SQL: ", True), ("FK não prevista parou a carga em 04/12", False)],
         (1, "→ resolvido: sql/03 aplicado a cada carga ✓"),
-        [("n8n local ", True), ("depende do computador ligado às 06h", False)],
-        (1, "→ GitHub Actions + n8n Cloud (já versionados)"),
+        [("GitHub Actions: ", True), ("8 execu\u00e7\u00f5es, 108 min; 38% de falhas", False)],
+        (1, "→ avaliar disparo do pipeline via API do GitHub"),
     ], tamanho=13, cor_marcador=AMBAR)
 
-    texto(s, 0.5, 4.45, 12.35, 0.3, "Evidência no banco: últimas proposições com resumo (Supabase, 05/12 logo após o alerta das 06h)",
+    texto(s, 0.5, 4.45, 5.65, 0.3, "Métricas atuais do GitHub Actions",
           tamanho=13, negrito=True, cor=AZUL_ESCURO)
-    foto = s.shapes.add_picture(str(PRINT_SUPABASE_AMOSTRA), Inches(0.5), Inches(4.8),
-                                width=Inches(12.35))
+    foto = s.shapes.add_picture(str(PRINT_GHA_METRICAS), Inches(0.5), Inches(4.8),
+                                width=Inches(5.65))
     foto.line.color.rgb = RGBColor(0xC9, 0xD3, 0xDE)
-    texto(s, 0.5, 6.65, 12.35, 0.3,
-          "PDL e SBT são críticas mas ficam fora dos alertas · a MPV e o PL foram enviados às 06h de 05/12 (true) · "
-          "SBT \"1/0\" = substitutivo sem ano · similaridade 0,37–0,48",
-          tamanho=10, cor=CINZA)
+    texto(s, 6.45, 4.45, 6.3, 0.3, "Atrasos e impacto operacional",
+          tamanho=13, negrito=True, cor=AZUL_ESCURO)
+    lista(s, 6.45, 4.8, 6.3, 2.4, [
+        [("Execuções no mês: ", True), ("8 · 108 minutos", False)],
+        [("Duração média: ", True), ("12min53s · espera média na fila de 2s", False)],
+        [("Trabalhos com falha: ", True), ("38% · 30 min de uso", False)],
+        [("Atraso em 06/12: ", True), ("03h23 → 12h49; 05h23 → 14h15 (`github_actions_execucoes.png`)", False)],
+    ], tamanho=12, cor_marcador=AMBAR)
     notas(s, NOTAS[4])
 
 
@@ -543,7 +541,7 @@ def slide_6_proximos(prs):
             "Reforçar âncoras dos temas (Educação e Trabalho aparecem pouco)",
         ]),
         ("2", "Operação 100% em nuvem", AZUL, [
-            "GitHub Actions roda main.py às 03h23, com reserva às 05h23",
+            "Crons de 03h23 e 05h23 podem atrasar: em 06/12 começaram às 12h49 e 14h15",
             "n8n Cloud dispara os alertas às 06h (workflow_alertas_telegram_cloud.json)",
             "Um único agendador: desligar o n8n local",
         ]),

@@ -1,7 +1,7 @@
 # 🧭 Bússola Pública — Apresentação Executiva (Pitch em 6 slides)
 
 > **Duração estimada:** ~4,5 minutos (≈ 45 s por slide).
-> **Fonte dos números:** auditoria de fechamento da Etapa 5 em 05/12/2026, após o alerta das 06h e a carga manual das 08h47 (`sql/04_auditoria_etapa5.sql`, dados de 29/10 a 04/12, iguais aos do `README.md`), painel de gastos da OpenAI (29/11 a 05/12/2026) e log da execução completa de `src/ia_classificacao.py` (tokens). Nenhuma métrica foi estimada.
+> **Fonte dos números:** auditoria de 06/12/2026, após o alerta das 06h (`sql/04_auditoria_etapa5.sql`; dados de 29/10 a 04/12), painel de gastos da OpenAI atualizado em 06/12 e log da execução completa de `src/ia_classificacao.py` (tokens). Métricas sem estimativa.
 > **Versão visual:** `docs/Bussola_Publica_Pitch.pptx` (gerada por `docs/gerar_pitch_pptx.py`). O roteiro de fala está nas notas do apresentador.
 > **Segurança:** nenhuma credencial, token ou string de conexão aparece nos slides. O acesso de leitura é citado apenas como "usuário read-only `bussola_reader`".
 
@@ -20,7 +20,7 @@
   - **8.900 proposições** classificadas por IA (100% das que têm ementa)
   - **US$ 0,06** de custo total de IA (12% da meta de US$ 0,50)
 
-**Sugestão visual:** capa com o nome do projeto, faixa com os 6 integrantes e 3 "cartões" de KPI em destaque.
+**Sugestão visual:** duas colunas para boas práticas e limitações; abaixo, o painel atual do GitHub Actions (`docs/github_actions_metricas.png`) e os atrasos de 06/12.
 
 **Roteiro de fala (~45 s)**
 > "Boa noite. Somos o squad do Bússola Pública, projeto da Pós em Engenharia de Dados, IA Generativa e Automação. Eu sou o Luiz Fernando, e trabalhei com o João Marcelo, o Robson, a Rayanne, o Leonardo e a Camila. Em uma frase: transformamos o volume bruto da Câmara dos Deputados em alertas executivos que chegam no Telegram às seis da manhã. Três números resumem o resultado: mais de 181 mil registros carregados em pouco mais de um mês de dados, 8.900 proposições classificadas por inteligência artificial e um custo total de IA de seis centavos de dólar, 12% do orçamento que nos demos. Vou mostrar como chegamos lá."
@@ -40,7 +40,7 @@
   - **Custo**: mandar tudo para um LLM escala mal
   - **Spam**: alertar tudo gera fadiga e o alerta perde valor
 
-**Sugestão visual:** gráfico de barras com a distribuição das 8.900 proposições por tema, destacando a barra "Tramitação e Procedimentos Internos" (ruído) e as 3 barras críticas.
+**Sugestão visual:** duas colunas para boas práticas e limitações; abaixo, o painel atual do GitHub Actions (`docs/github_actions_metricas.png`) e os atrasos de 06/12.
 
 **Roteiro de fala (~45 s)**
 > "Começando pelo problema. A API de Dados Abertos da Câmara publica um volume enorme: em pouco mais de um mês foram 8.976 proposições. Quando exploramos os dados, descobrimos que cerca de 59% delas são tramitação interna, como pareceres e pedidos de adiamento. É ruído. O que importa para um tomador de decisão, por exemplo uma mudança tributária ou uma regra nova para plataformas digitais, fica escondido no meio disso. E havia dois riscos se resolvêssemos de forma ingênua: mandar tudo para um modelo de linguagem fica caro, e alertar tudo vira spam que ninguém lê. Nossa solução precisava atacar os dois."
@@ -65,7 +65,7 @@
    - Filtro: apenas `PL`, `PLP`, `PEC`, `MPV`; máximo 10 por execução
    - `notificado_telegram` marcado após cada envio: nunca repete alerta
 
-**Sugestão visual:** diagrama de fluxo da esquerda para a direita: API Câmara → ETL Python (Bronze/Silver) → Supabase Star Schema → Embeddings + cosseno → [crítico?] → gpt-4o-mini → n8n → Telegram, com as setas de retorno ao banco (gravação de tema/resumo e `UPDATE notificado_telegram = TRUE`), no mesmo fluxo do diagrama Mermaid do `README.md`.
+**Sugestão visual:** duas colunas para boas práticas e limitações; abaixo, o painel atual do GitHub Actions (`docs/github_actions_metricas.png`) e os atrasos de 06/12.
 
 **Roteiro de fala (~45 s)**
 > "A arquitetura tem três blocos. Primeiro, coleta e carga: um ETL em Python pagina a API da Câmara e carrega um Star Schema no Supabase com UPSERT, ou seja, rodar de novo atualiza sem duplicar e sem apagar o trabalho da IA. Segundo, a camada de IA híbrida, que é o coração do FinOps: todas as ementas viram embeddings e são comparadas com 15 temas por similaridade de cosseno, o que é barato e determinístico. O modelo de linguagem, o gpt-4o-mini, só é chamado para os três temas críticos e gera um resumo de três linhas. E antes de rodar na base inteira, medimos com dez proposições: a projeção deu seis centavos, exatamente o gasto real. Terceiro, o n8n busca esses resumos, filtra apenas projetos de verdade, como PL, PEC e medida provisória, envia no Telegram e marca a proposição como notificada para nunca repetir."
@@ -80,21 +80,21 @@
 **Tópicos visuais**
 - **Volume no DW**: 8.976 proposições · 2.290 votações · 170.038 despesas · 515 deputados · 21 partidos
 - **Qualidade**: 0 duplicatas e 0 órfãos nas chaves estrangeiras (auditoria de 04/12)
-- **Funil de IA**: 8.976 no DW → 8.900 classificadas (76 sem ementa na API) → 771 críticas com resumo → 115 elegíveis a alerta (PL, PLP, PEC, MPV) → 60 enviados (10 por execução; 06h todo dia desde 03/12) · 48 do histórico marcados como notificados (anti-spam) · 7 novos na fila
+- **Funil de IA**: 8.976 no DW → 8.900 classificadas (76 sem ementa) → 771 críticas com resumo → 115 elegíveis → 67 enviados; 48 alertas elegíveis do histórico suprimidos; fila atual vazia.
 - **FinOps**: o LLM foi acionado em apenas **8,7%** das proposições (771 de 8.900)
-- **Custo total de IA: US$ 0,06** (painel de gastos da OpenAI, 29/11 a 05/12, incluindo as execuções diárias) vs. meta de **US$ 0,50** (12%)
+- **Custo total de IA: US$ 0,06** (painel de gastos da OpenAI, 30/11 a 06/12, incluindo as execuções diárias) vs. meta de **US$ 0,50** (12%)
   - Carga histórica completa: US$ 0,051, com 326.335 tokens de embedding e 119.883 de entrada + 44.584 de saída no `gpt-4o-mini`
 
-**Sugestão visual (evidências)**
+**Sugestão visual:** duas colunas para boas práticas e limitações; abaixo, o painel atual do GitHub Actions (`docs/github_actions_metricas.png`) e os atrasos de 06/12.
 - **Funil** 8.976 → 8.900 → 771 → 115 e **barra de progresso** com o custo real contra a meta.
-- **Print da OpenAI**: `docs/openai_gastos.png`, o gráfico de gastos de 29/11 a 05/12 (US$ 0,06), recortado sem o menu lateral, os filtros e o limite da organização.
-- **Print do Supabase**: `docs/supabase_contagens.png`, a grade de resultados da consulta de volumes em 05/12, depois da carga manual, com os mesmos números do funil. `notificados_telegram` = 709 soma os 60 envios reais (com `notificado_em`) e os 649 do histórico marcados pelo `sql/05` (sem `notificado_em`).
-- **Print do n8n**: `docs/n8n_execucoes_lista.png` (recorte de `docs/n8n_execucoes_agendadas.png`), a lista de execuções do n8n com as execuções agendadas das 06:00 de 03, 04 e 05/12, todas concluídas, com 10 itens passando por *Buscar alertas pendentes → Enviar alerta no Telegram → Marcar como notificada*. O print do teste manual (`docs/n8n_execucao_sucesso.jpg`) fica no README.
-- **Print do GitHub Actions** (no README): `docs/github_actions_execucoes.png`, as execuções do *Pipeline diário* em 04/12, a manual e a agendada, ambas concluídas.
-- **Print do Telegram**: `docs/telegram_alerta.png`, o grupo **Bússola Pública - Alertas** com o alerta das 06:00 do PL 5892/2026 (*Tecnologia e Inteligência Artificial*), com tema, resumo de 3 linhas e link da Câmara. Evidência extra no README: `docs/telegram_alerta_0512.png`, alerta do PL 6070/2026 recebido às 06:00 de 05/12.
+- **Print da OpenAI**: `docs/openai_gastos.png`, painel atualizado em 06/12/2026 com total de US$ 0,06 (`gpt-4o-mini`: US$ 0,05; embeddings: US$ 0,0087).
+- **Print do Supabase**: `docs/supabase_contagens.png`, contagens atualizadas em 06/12; `notificados_telegram` = 716 (67 envios reais + 649 registros históricos marcados pelo `sql/05`).
+- **Print do n8n**: `docs/n8n_execucoes_lista.png` (recorte de `docs/n8n_execucoes_agendadas.png`), execuções agendadas das 06h de 03 a 06/12, todas concluídas; em 06/12, 7 itens passaram pelas etapas de busca, envio e marcação.
+- **GitHub Actions**: `docs/github_actions_execucoes.png` (captura identificada como `pipeline.png`) registra a lista de execuções; nela, os crons de 06/12 aparecem iniciados às 12h49 e 14h15. `docs/github_actions_metricas.png` mostra 8 execuções e 108 minutos no mês, duração média de 12min53s, espera média de 2s e 38% de falhas em trabalhos.
+- **Print do Telegram**: `docs/telegram_alerta_0512.png`, alerta das 06h de 05/12 para o PL 6070/2026 (*Tecnologia e Inteligência Artificial*), com resumo e link da Câmara.
 
 **Roteiro de fala (~45 s)**
-> "Agora os resultados reais, direto do banco. São 8.976 proposições, quase 2.300 votações e 170 mil registros de despesas, sem nenhuma duplicata. A IA classificou 8.900 proposições, todas as que têm ementa. Dessas, 771 caíram em temas críticos e receberam resumo, e 115 são projetos que viram alerta; 60 já foram enviados, dez por vez, e o agendamento das seis da manhã roda todo dia desde 3 de dezembro. O histórico anterior a primeiro de dezembro foi marcado como já notificado, para não virar spam: só proposições novas entram na fila. Repare no funil: o modelo caro foi usado em menos de 9% dos itens. Por isso o custo total de IA foi de seis centavos de dólar, contra uma meta de cinquenta, e o painel da própria OpenAI confirma esse valor já contando as execuções diárias. Abaixo, as execuções agendadas do n8n, todo dia às seis, e um alerta real que chegou às seis da manhã no grupo, sobre o PL 5892, de cigarros eletrônicos."
+> "Agora os resultados reais, direto do banco. São 8.976 proposições, quase 2.300 votações e 170 mil registros de despesas, sem duplicatas. A IA classificou 8.900 proposições, todas com ementa. Dessas, 771 caíram em temas críticos e receberam resumo; 115 são elegíveis a alerta, 67 já foram enviados e os 48 itens restantes do histórico foram suprimidos. A fila está vazia. O custo total de IA ficou em seis centavos de dólar. O n8n Cloud executou os alertas às seis da manhã de 03 a 06 de dezembro."
 
 ---
 
@@ -114,15 +114,15 @@
 - **Ambiguidade de embeddings**: em amostra de 60 PLs, ~3 de cada 4 temas corretos (ex.: "terreiros de matriz africana" → Saúde Pública)
 - **Substitutivos com `ano = 0`** aparecem como "1/0"
 - **Banco divergente dos scripts** *(resolvido em 04/12)*: uma chave estrangeira não prevista em `fato_votacoes` interrompeu a carga diária quando a Câmara votou uma proposição antiga. O `sql/03_alinhar_ddl.sql` corrige o banco e é aplicado a cada carga
-- **n8n local** depende do computador ligado às 06h
+- **Atraso do GitHub Actions**: em 06/12, os crons previstos para 03h23 e 05h23 começaram às 12h49 e 14h15; o agendamento não garante início pontual. Avaliar disparo do pipeline via API do GitHub.
 
-**Sugestão visual:** duas colunas "✅ Boas práticas" × "⚠️ Limitação conhecida → mitigação" e, abaixo, o print `docs/supabase_amostra_resumos.png` com as 5 proposições mais recentes que tinham resumo em 05/12, logo após o alerta das 06h. Ele mostra, com dados reais:
-- **Filtro de relevância**: PDL e SBT são críticas e têm resumo, mas ficam fora dos alertas (`notificado_telegram = false`); a MPV 1404/2026 e o PL 6098/2026 foram enviados no alerta das 06h de 05/12 (`true`).
-- **Limitação real**: os substitutivos SBT aparecem como "1/0" (`numero = 1`, `ano = 0`).
-- **Confiança**: similaridades entre 0,37 e 0,48, o que justifica o limiar mínimo proposto no slide 6.
+**Sugestão visual:** duas colunas para boas práticas e limitações; abaixo, o painel atual do GitHub Actions (`docs/github_actions_metricas.png`) e os atrasos de 06/12.
+- **Métricas de operação**: 8 execuções e 108 minutos no mês, duração média de 12min53s, espera média na fila de 2s, 38% de falhas e 30 minutos em trabalhos com falha.
+- **Atraso de agendamento**: a captura `docs/github_actions_execucoes.png` mostra os crons das 03h23 e 05h23 de 06/12 iniciados às 12h49 e 14h15.
+- **Próximo passo**: avaliar disparo do pipeline via API do GitHub para melhorar a pontualidade.
 
 **Roteiro de fala (~45 s)**
-> "Sobre governança. Trabalhamos com Git-flow: ninguém commita direto na main, tudo passa por pull request revisado. Cada camada do pipeline é idempotente, então podemos rodar quantas vezes quisermos sem duplicar dado, sem pagar a IA duas vezes e sem repetir alerta. Credenciais ficam fora do repositório, e o acesso para avaliação é feito por um usuário somente leitura, o bussola_reader. Também queremos ser transparentes sobre o que não está perfeito: em uma amostra manual, cerca de três em cada quatro temas estavam corretos; substitutivos chegam da API sem número, como o SBT 1/0 que aparece neste print do banco; uma divergência entre o banco e os scripts SQL chegou a parar a carga do dia 4 e já foi corrigida com um script versionado que roda a cada carga; e a versão local do n8n depende de um computador ligado. O mesmo print mostra o filtro funcionando: das cinco proposições mais recentes, só a MPV e o PL viraram alerta, e já foram enviados às seis da manhã."
+> "Sobre governança. Temos Git-flow, PR revisado, idempotência, credenciais protegidas e acesso de leitura para auditoria. Também deixamos claros os limites: a classificação acertou cerca de três em cada quatro temas na amostra; substitutivos podem chegar com ano zero; uma chave estrangeira desalinhada interrompeu a carga em 04/12 e foi corrigida. O painel do Actions mostra 8 execuções e 108 minutos no mês, com crons atrasados em 06/12. Vamos avaliar disparar o pipeline via API para melhorar a pontualidade."
 
 ---
 
@@ -146,16 +146,16 @@
 
 > Base do limiar (05/12): nas 771 críticas, a similaridade vai de 0,26 a 0,74 (mediana 0,46); 152 ficam abaixo de 0,40. Entre as 115 elegíveis a alerta, 19 ficam abaixo de 0,40.
 
-**Sugestão visual:** roadmap horizontal em 3 colunas (Curto prazo: precisão · Médio: nuvem contínua · Produto: personalização), fechando com o call-to-action. Na coluna de precisão, o contraste 0,38 × 0,53 em destaque.
+**Sugestão visual:** duas colunas para boas práticas e limitações; abaixo, o painel atual do GitHub Actions (`docs/github_actions_metricas.png`) e os atrasos de 06/12.
 
 **Roteiro de fala (~45 s)**
-> "Para fechar, os próximos passos. Primeiro, precisão, e os dados já mostram o caminho: o PL 5892, sobre cigarros eletrônicos, entrou em Tecnologia por causa da expressão 'dispositivos eletrônicos', com similaridade de 0,38; já o PL 5988, sobre algoritmos de redes sociais, teve 0,53. Um limiar mínimo de 0,40 mandaria para revisão 19 dos 115 alertas, justamente os de menor confiança. Segundo, operação contínua: o pipeline já roda todo dia no GitHub Actions e o workflow do n8n Cloud está versionado; falta desligar a versão local. Terceiro, produto: resumo semanal por e-mail com as cinco proposições mais relevantes e alertas personalizados por cliente. Obrigado, e ficamos à disposição para perguntas."
+> "Para fechar, os próximos passos. Primeiro, precisão: um limiar de 0,40 mandaria 19 dos 115 alertas possíveis para revisão. Segundo, operação contínua: o pipeline já está no GitHub Actions, mas os crons de 06/12 começaram várias horas depois do previsto. Vamos avaliar disparar o pipeline via API do GitHub e manter os alertas no n8n Cloud. Terceiro, produto: resumo semanal e alertas personalizados. Obrigado, e ficamos à disposição para perguntas."
 
 ---
 
 ## Checklist antes de apresentar
-- [x] Prints do Supabase inseridos (slide 4: volumes; slide 5: amostra de resumos). Recortes salvos só com a grade de resultados.
-- [x] Prints da OpenAI (gastos) e do grupo do Telegram inseridos no slide 4.
-- [x] Números do `README.md` e dos slides alinhados com o banco em 05/12/2026, após o alerta das 06h (`sql/04_auditoria_etapa5.sql`).
-- [x] Prints do Supabase, da OpenAI, do n8n e do Telegram atualizados em 05/12.
+- [x] Prints atuais dos volumes do Supabase, métricas do Actions, gastos da OpenAI, execuções do n8n e alerta do Telegram inseridos no roteiro e no pitch.
+- [x] Evidências atuais da OpenAI, do Supabase, do n8n, do Telegram e do GitHub Actions refletidas no pitch.
+- [x] Números do README, roteiro e slides alinhados com a auditoria de 06/12/2026 (`sql/04_auditoria_etapa5.sql`).
+- [x] Evidências atuais do Supabase, da OpenAI, do n8n, do Telegram e das métricas do GitHub Actions incluídas nas documentações.
 - [ ] Se o banco mudar até o dia da apresentação, atualizar os números em `docs/gerar_pitch_pptx.py` e rodar `python docs/gerar_pitch_pptx.py` de novo.
