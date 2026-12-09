@@ -1,6 +1,11 @@
 # ============================================================================
 # Bússola Pública — pipeline diário (Etapas 1 a 3) no GitHub Actions
 #
+# DESLIGADO em 09/12/2026, no encerramento do projeto, para não consumir a API da
+# OpenAI: o bloco schedule abaixo está comentado e o workflow também foi
+# desativado na interface (Actions -> Pipeline diário -> Disable workflow).
+# Para religar: descomentar o schedule e clicar em Enable workflow.
+#
 # Roda python main.py todo dia: coleta da API da Câmara -> carga UPSERT no
 # Supabase -> classificação e resumo com IA. Os alertas no Telegram (Etapa 4)
 # saem às 06h pelo n8n Cloud (n8n/workflow_alertas_telegram_cloud.json).

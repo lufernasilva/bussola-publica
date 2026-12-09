@@ -2,7 +2,9 @@
 
 Pipeline completo de **Engenharia de Dados**, **Inteligência Artificial Híbrida (FinOps)** e **Automação** para monitoramento ativo da Câmara dos Deputados, desenvolvido pelo squad do programa de **Pós-Graduação em Engenharia de Dados, IA Generativa e Automação (XPeriun)**.
 
-> **Em números (36+ dias de dados, 29/10 a 04/12/2026):** 8.976 proposições, 2.290 votações e 170.038 despesas no Supabase · 8.900 proposições classificadas por IA · 771 resumos executivos gerados · 67 alertas enviados no Telegram (10 por execução até 05/12; 7 em 06/12; agendado todo dia às 06h) · **custo total de IA US$ 0,06** (12% da meta de US$ 0,50), confirmado no painel de gastos da OpenAI.
+> **Em números (40+ dias de dados, 29/10 a 08/12/2026):** 9.559 proposições, 2.404 votações e 171.148 despesas no Supabase · 9.482 proposições classificadas por IA · 827 resumos executivos gerados · 78 alertas enviados no Telegram (até 10 por execução, às 06h, de 03 a 09/12) · **custo total de IA US$ 0,06** (12% da meta de US$ 0,50), confirmado no painel de gastos da OpenAI.
+
+> **Status: projeto encerrado em 09/12/2026.** Depois do último alerta (09/12 às 06h), o workflow do n8n Cloud foi despublicado e o *Pipeline diário* foi desativado no GitHub Actions, para não haver mais consumo da API da OpenAI. O banco continua disponível para consulta (usuário `bussola_reader`). Para religar, veja a seção 5 de "Como Rodar".
 
 ---
 
@@ -62,7 +64,7 @@ bussola-publica/
 │   ├── Bussola_Publica_Pitch.pptx      # Apresentação pronta (gerada por gerar_pitch_pptx.py)
 │   └── gerar_pitch_pptx.py             # Gera o .pptx com python-pptx
 ├── .github/workflows/
-│   └── pipeline_diario.yml      # GitHub Actions: roda main.py todo dia às 03h23, com reserva às 05h23 (Brasília)
+│   └── pipeline_diario.yml      # GitHub Actions: roda main.py às 03h23, com reserva às 05h23 (desativado em 09/12)
 ├── n8n/
 │   ├── workflow_alertas_telegram.json  # Workflow exportado (agendamento 06h + alertas)
 │   ├── workflow_alertas_telegram_cloud.json  # Versão para n8n Cloud: só os alertas das 06h
@@ -168,16 +170,16 @@ Ao final, o script mostra quantos itens foram processados, os tokens gastos e o 
 ### 5️⃣ Automação na nuvem: GitHub Actions + n8n Cloud (Etapa 4)
 Nesta opção, nada depende de um computador ligado:
 
-* **Pipeline (Etapas 1 a 3):** o [`.github/workflows/pipeline_diario.yml`](./.github/workflows/pipeline_diario.yml) roda `python main.py` todo dia às **03h23**, com uma reserva às **05h23** (horário de Brasília), nos servidores do GitHub. O minuto quebrado e a reserva existem porque o GitHub atrasa ou descarta agendamentos em horários de pico; rodar duas vezes é seguro, porque o `UPSERT` não duplica e a IA só processa o que ainda não foi classificado.
+* **Pipeline (Etapas 1 a 3):** o [`.github/workflows/pipeline_diario.yml`](./.github/workflows/pipeline_diario.yml) roda `python main.py` às **03h23**, com uma reserva às **05h23** (horário de Brasília), nos servidores do GitHub. O minuto quebrado e a reserva existem porque o GitHub atrasa ou descarta agendamentos em horários de pico; rodar duas vezes é seguro, porque o `UPSERT` não duplica e a IA só processa o que ainda não foi classificado. **Desligado em 09/12/2026, no encerramento do projeto**: o bloco `schedule` está comentado no workflow e o workflow foi desativado na interface do GitHub. Para religar, descomente o `schedule` e use **Actions → Pipeline diário → Enable workflow**.
   1. Em **Settings → Secrets and variables → Actions**, cadastre os secrets `DATABASE_URL` e `OPENAI_API_KEY`.
   2. Em **Actions → Pipeline diário → Run workflow**, rode uma vez manualmente para testar.
 
   ![Execuções do Pipeline diário no GitHub Actions](./docs/github_actions_execucoes.png)
 
-  *O histórico de 06/12 mostra as execuções #6 e #7 iniciadas às 12h49 e 14h15; o painel mensal mais recente contabiliza 8 execuções e 108 minutos.*
+  *Histórico final: 9 execuções concluídas, de 04 a 08/12. As agendadas (#6 a #11) começaram entre 12h49 e 18h59, de 9 a 13 horas depois das 03h23 e 05h23 previstas; a última carga foi a #11, de 08/12 às 17h38.*
 
-  ![Métricas mensais do GitHub Actions: 8 execuções e 108 minutos](./docs/github_actions_metricas.png)
-  *O painel mostra duração média de 12min53s, espera média na fila de 2s, taxa de falha em trabalhos de 38% e 30 minutos de uso em trabalhos com falha.*
+  ![Métricas do GitHub Actions em dezembro: 12 execuções e 177 minutos](./docs/github_actions_metricas.png)
+  *O painel de dezembro conta 12 execuções e 177 minutos, com duração média de 14 min 13 s e espera média de 2 s na fila. A taxa de falha de 25% (30 minutos) corresponde às 3 execuções que falharam nos ajustes de 03 e 04/12 e foram apagadas do histórico; as 9 seguintes deram certo.*
 
 * **Alertas (Etapa 4):** o n8n Cloud não tem o nó *Execute Command*, então usa um workflow próprio, sem o passo do Python.
   1. Importe [`n8n/workflow_alertas_telegram_cloud.json`](./n8n/workflow_alertas_telegram_cloud.json) (*Workflows → Import from file*).
@@ -211,10 +213,10 @@ Depois, em `http://localhost:5678`:
 
 1. **Classificação temática universal por embeddings (`text-embedding-3-small`)**: cada ementa vira um vetor e é comparada, por similaridade de cosseno, com o vetor de cada um dos 15 temas; o mais parecido vira o `tema_ia`. Escolhemos embeddings em vez de pedir a classificação a um LLM porque o custo é dezenas de vezes menor (o LLM precisaria receber a lista de temas a cada chamada), o resultado é determinístico (mesma ementa → mesmo tema) e a similaridade fica salva como medida de confiança.
 2. **Temas descritos por palavras-chave, não só pelo nome**: o vetor de cada tema é gerado a partir de uma descrição com termos típicos (ex.: Tributário → "ICMS, IPI, reforma tributária, isenção, alíquota…"). Isso aproxima o tema do vocabulário real das ementas.
-3. **Tema "Tramitação e Procedimentos Internos"**: ao explorar os dados, vimos que ~59% das proposições (5.244 de 8.900) são atos internos (pareceres, requerimentos de adiamento, votações nominais). Criar um tema para eles evita que esse ruído caia em temas críticos e gere alertas inúteis.
-4. **Resumo executivo seletivo (`gpt-4o-mini`)**: só proposições de **tema crítico** (`Tributário e Fiscal`, `Tecnologia e Inteligência Artificial`, `Saúde Pública`) chamam o LLM. Foram 771 resumos em vez de 8.900 (o LLM foi acionado em ~9% das proposições), mantendo o custo bem abaixo da meta de **US$ 0,50**.
+3. **Tema "Tramitação e Procedimentos Internos"**: ao explorar os dados, vimos que ~58% das proposições (5.508 de 9.482) são atos internos (pareceres, requerimentos de adiamento, votações nominais). Criar um tema para eles evita que esse ruído caia em temas críticos e gere alertas inúteis.
+4. **Resumo executivo seletivo (`gpt-4o-mini`)**: só proposições de **tema crítico** (`Tributário e Fiscal`, `Tecnologia e Inteligência Artificial`, `Saúde Pública`) chamam o LLM. Foram 827 resumos em vez de 9.482 (o LLM foi acionado em ~9% das proposições), mantendo o custo bem abaixo da meta de **US$ 0,50**.
 5. **Idempotência e FinOps na Etapa 3**: o script só busca linhas com `tema_ia IS NULL` (classificação) e `resumo_executivo IS NULL` (resumo), e grava em lotes de 100 com `commit` a cada lote. Se cair no meio, o que já foi pago fica salvo e nunca é reprocessado. A opção `--simulacao` permitiu testar com 10 e 60 proposições antes de rodar a base inteira; a opção `--amostra-teste` repete esse teste a qualquer momento e já imprime a projeção de custo (ver "Teste com 10 antes de escalar", em Métricas & FinOps).
-6. **Alertas só do que interessa ao cliente**: o n8n envia apenas proposições críticas com resumo dos tipos **PL, PLP, PEC e MPV** (115 das 771 críticas), no máximo 10 por dia. Emendas e substitutivos ficam no banco, mas não poluem o Telegram.
+6. **Alertas só do que interessa ao cliente**: o n8n envia apenas proposições críticas com resumo dos tipos **PL, PLP, PEC e MPV** (126 das 827 críticas), no máximo 10 por dia. Emendas e substitutivos ficam no banco, mas não poluem o Telegram.
 7. **Idempotência nativa no banco (`notificado_telegram`)**: o n8n consulta só `is_tema_critico = TRUE AND notificado_telegram = FALSE` e marca a flag logo após cada envio, impedindo alertas duplicados.
 8. **Anti-spam do histórico**: as proposições críticas anteriores a 01/12 (os primeiros alertas saíram na noite de 30/11) foram marcadas como notificadas sem data de envio ([`sql/05_anti_spam_legado.sql`](./sql/05_anti_spam_legado.sql)). Assim o Telegram só recebe proposições novas, e `notificado_em` separa o que foi enviado de verdade (preenchido) do legado suprimido (vazio).
 9. **Carga incremental (`UPSERT`)**: `ON CONFLICT` no PostgreSQL atualiza os dados da API sem tocar nas colunas de IA e de notificação, preservando o trabalho já feito.
@@ -223,23 +225,23 @@ Depois, em `http://localhost:5678`:
 ### 🏷️ Temas de referência
 | Tema | Crítico? | Proposições |
 | :--- | :---: | ---: |
-| Tramitação e Procedimentos Internos | | 5.244 |
-| Comunicação e Radiodifusão | | 950 |
-| **Tributário e Fiscal** | ✅ | 514 |
-| Direitos Sociais e Assistência | | 363 |
-| Segurança Pública e Justiça | | 362 |
-| Transporte, Cidades e Infraestrutura | | 223 |
-| Administração Pública e Política | | 204 |
-| Cultura, Esporte e Homenagens | | 187 |
-| **Saúde Pública** | ✅ | 156 |
-| Agropecuária | | 156 |
-| Economia, Finanças e Consumidor | | 141 |
-| Meio Ambiente e Energia | | 121 |
-| **Tecnologia e Inteligência Artificial** | ✅ | 101 |
-| Educação | | 93 |
-| Trabalho e Previdência | | 85 |
+| Tramitação e Procedimentos Internos | | 5.508 |
+| Comunicação e Radiodifusão | | 1.007 |
+| **Tributário e Fiscal** | ✅ | 539 |
+| Direitos Sociais e Assistência | | 435 |
+| Segurança Pública e Justiça | | 398 |
+| Transporte, Cidades e Infraestrutura | | 245 |
+| Administração Pública e Política | | 222 |
+| Cultura, Esporte e Homenagens | | 192 |
+| **Saúde Pública** | ✅ | 181 |
+| Agropecuária | | 164 |
+| Economia, Finanças e Consumidor | | 153 |
+| Meio Ambiente e Energia | | 128 |
+| **Tecnologia e Inteligência Artificial** | ✅ | 107 |
+| Trabalho e Previdência | | 103 |
+| Educação | | 100 |
 
-*Contagens atualizadas em 06/12/2026.*
+*Contagens finais de 09/12/2026.*
 
 ### 💬 Prompt Utilizado no Resumo Executivo (`gpt-4o-mini`)
 > *"Você é um analista legislativo sênior. Resuma a proposição legislativa abaixo em exatamente 3 linhas curtas, em linguagem clara e objetiva para um tomador de decisão executivo, destacando o objetivo principal e o possível impacto prático. Escreva cada linha separada por uma quebra de linha. Use apenas as informações fornecidas; não invente números, datas ou efeitos que não estejam no texto."*
@@ -270,7 +272,7 @@ A captura atual do Supabase lista cinco proposições recentes com `notificado_t
 
 ![Execuções agendadas do workflow no n8n, todo dia às 06h](./docs/n8n_execucoes_agendadas.png)
 
-*Execuções agendadas no n8n Cloud: 06:00 de 03, 04, 05 e 06/12; em 06/12, 7 itens passaram pelas etapas de busca, envio e marcação. A imagem mostra as execuções anteriores concluídas. As duas execuções de 02/12 à noite foram testes na configuração do n8n Cloud. Abaixo, o teste manual que validou o fluxo.*
+*Execuções agendadas no n8n Cloud: todo dia às 06:00, de 03 a 09/12, todas concluídas. Itens enviados: 10 por dia de 03 a 05/12, 7 em 06/12, nenhum em 07/12 (fila vazia), 1 em 08/12 e 10 em 09/12. As duas execuções de 02/12 à noite foram testes na configuração do n8n Cloud. O workflow foi despublicado em 09/12, depois do último alerta. Abaixo, o teste manual que validou o fluxo.*
 
 ![Execução bem-sucedida do workflow no n8n](./docs/n8n_execucao_sucesso.jpg)
 
@@ -291,11 +293,11 @@ O desenvolvimento segue um roadmap de **14 dias** dividido em 4 frentes paraleli
 
 ### 🎯 Divisão da Etapa 5 (Carga Histórica & Entrega Final)
 
-| Subtarefa da Etapa 5 | Responsáveis | O que entregam na prática | Resultado (auditoria de 06/12/2026) |
+| Subtarefa da Etapa 5 | Responsáveis | O que entregam na prática | Resultado (auditoria final de 09/12/2026) |
 | :--- | :--- | :--- | :--- |
-| **5.1. Carga Histórica (30+ dias)** | **João Marcelo** & **Robson** | Executam o pipeline retroativo para 30+ dias, conferem volume, integridade referencial e ausência de duplicatas no Supabase. | ✅ 36+ dias (29/10 a 04/12) · 8.976 proposições, 2.290 votações, 170.038 despesas · 0 duplicatas · 0 órfãos nas chaves estrangeiras. |
-| **5.2. Processamento IA em Lote & Auditoria FinOps** | **Rayanne** & **Leonardo** | Rodam a classificação (`text-embedding-3-small`) e os resumos seletivos (`gpt-4o-mini`) sobre todo o histórico carregado, consolidando o relatório final de tokens e custo total (validando a meta < US$ 0,50). | ✅ 100% do histórico com ementa classificado (0 pendentes) · 771 resumos (0 pendentes) · US$ 0,06 no total (painel da OpenAI). |
-| **5.3. Agendamento Ativo & Teste Ponta a Ponta** | **Camila** | Ativa o agendamento recorrente no n8n, dispara os alertas dos novos temas críticos no Telegram e valida que o histórico não gera spam (controle via `notificado_telegram`). | ✅ Histórico anterior a 01/12 suprimido (`sql/05`) · agendamento das 06h desde 03/12 · 67 alertas enviados até 06/12, sem repetições · 48 registros legados suprimidos · fila vazia. |
+| **5.1. Carga Histórica (30+ dias)** | **João Marcelo** & **Robson** | Executam o pipeline retroativo para 30+ dias, conferem volume, integridade referencial e ausência de duplicatas no Supabase. | ✅ 40+ dias (29/10 a 08/12) · 9.559 proposições, 2.404 votações, 171.148 despesas · 0 duplicatas · 0 órfãos nas chaves estrangeiras. |
+| **5.2. Processamento IA em Lote & Auditoria FinOps** | **Rayanne** & **Leonardo** | Rodam a classificação (`text-embedding-3-small`) e os resumos seletivos (`gpt-4o-mini`) sobre todo o histórico carregado, consolidando o relatório final de tokens e custo total (validando a meta < US$ 0,50). | ✅ 100% do histórico com ementa classificado (0 pendentes) · 827 resumos (0 pendentes) · US$ 0,06 no total (painel da OpenAI). |
+| **5.3. Agendamento Ativo & Teste Ponta a Ponta** | **Camila** | Ativa o agendamento recorrente no n8n, dispara os alertas dos novos temas críticos no Telegram e valida que o histórico não gera spam (controle via `notificado_telegram`). | ✅ Histórico anterior a 01/12 suprimido (`sql/05`) · alertas agendados às 06h de 03 a 09/12 · 78 enviados, sem repetições · 48 do histórico suprimidos · fila vazia · workflow despublicado no encerramento. |
 | **5.4. Governança, Evidências & Entrega Final** | **Luiz Fernando** | Coordena o *merge* final na `main`, consolida o `README.md` com métricas reais de execução/custos, organiza as evidências (Supabase, n8n e Telegram) e fecha a entrega do MBA. | ✅ Métricas deste README, evidências em `docs/` e consultas de auditoria versionadas em [`sql/04_auditoria_etapa5.sql`](./sql/04_auditoria_etapa5.sql). |
 
 ---
@@ -356,16 +358,16 @@ LIMIT 5;
 ## 📈 Métricas & FinOps
 
 * **Status da carga DW (Etapas 1–2):** Populado e validado no Supabase via `UPSERT`; usuário `bussola_reader` criado.
-> Números da auditoria da Etapa 5, atualizados em 06/12/2026, após o alerta das 06h ([`sql/04_auditoria_etapa5.sql`](./sql/04_auditoria_etapa5.sql), só consultas de leitura).
+> Números da auditoria final da Etapa 5, em 09/12/2026, depois do último alerta e do desligamento dos agendamentos ([`sql/04_auditoria_etapa5.sql`](./sql/04_auditoria_etapa5.sql), só consultas de leitura).
 
-* **Volume histórico ingerido (36+ dias, 29/10 a 04/12/2026):** 8.976 proposições, 2.290 votações, 170.038 despesas, 515 deputados, 21 partidos e 730 dias na `dim_tempo`, somando mais de 182 mil registros.
+* **Volume histórico ingerido (40+ dias, 29/10 a 08/12/2026):** 9.559 proposições, 2.404 votações, 171.148 despesas, 515 deputados, 21 partidos e 730 dias na `dim_tempo`, somando mais de 184 mil registros.
 * **Qualidade da carga:** 0 duplicatas nas três tabelas fato e 0 órfãos nas chaves estrangeiras (despesa → deputado e data, votação → data, deputado → partido). 275 votações são de proposições apresentadas antes da janela extraída; é esperado, já que a Câmara também vota proposições antigas, e por isso essa FK não existe (ver `sql/03_alinhar_ddl.sql`).
-* **Proposições classificadas via Embeddings:** 8.900 (100% das que têm ementa, 0 pendentes; 76 vieram da API sem ementa e ficam de fora).
-* **Proposições de tema crítico:** 771 (Tributário e Fiscal 514 · Saúde Pública 156 · Tecnologia e IA 101); 115 delas são PL, PLP, PEC ou MPV e viram alerta.
-* **Resumos gerados (`gpt-4o-mini`, só temas críticos):** 771, 0 pendentes (o LLM foi acionado em ~9% das proposições classificadas).
+* **Proposições classificadas via Embeddings:** 9.482 (100% das que têm ementa, 0 pendentes; 77 vieram da API sem ementa e ficam de fora).
+* **Proposições de tema crítico:** 827 (Tributário e Fiscal 539 · Saúde Pública 181 · Tecnologia e IA 107); 126 delas são PL, PLP, PEC ou MPV e viram alerta.
+* **Resumos gerados (`gpt-4o-mini`, só temas críticos):** 827, 0 pendentes (o LLM foi acionado em ~9% das proposições classificadas).
 * **Custo da carga histórica completa (até 27/11, medido pelo script):** **US$ 0,051**: 326.335 tokens de embedding + 119.883 tokens de entrada e 44.584 de saída no `gpt-4o-mini`.
-* **Custo total (painel de gastos da OpenAI, 30/11 a 06/12/2026):** **US$ 0,06** (12% da meta de US$ 0,50), somando a carga histórica e todas as execuções diárias: US$ 0,05 do `gpt-4o-mini` e US$ 0,0087 do `text-embedding-3-small`. Cada execução diária custa frações de centavo, porque só proposições novas são processadas.
-* **Alertas no Telegram:** 67 enviados de verdade, em 7 execuções (horário de Brasília): três testes (30/11 às 23h10, 01/12 às 21h53 e 02/12 às 19h55) e o agendamento das 06h em 03, 04, 05 e 06/12. Nenhum repetido; 7 alertas enviados em 06/12. Os 48 registros legados foram suprimidos e não restam itens na fila.
+* **Custo total (painel de gastos da OpenAI, 26/11 a 09/12/2026):** **US$ 0,06** (12% da meta de US$ 0,50), somando a carga histórica e todas as execuções diárias: US$ 0,06 do `gpt-4o-mini` e US$ 0,0094 do `text-embedding-3-small` (o painel arredonda para centavos). Cada execução diária custou frações de centavo, porque só proposições novas são processadas. Com os agendamentos desligados em 09/12, o custo não cresce mais.
+* **Alertas no Telegram:** 78 enviados de verdade, nenhum repetido (horário de Brasília): três testes (30/11 às 23h10, 01/12 às 21h53 e 02/12 às 19h55, 10 cada) e o agendamento das 06h de 03 a 09/12 (10 por dia de 03 a 05/12, 7 em 06/12, nenhum em 07/12, 1 em 08/12 e 10 em 09/12). Os 48 do histórico foram suprimidos e a fila terminou vazia.
 * **Controle anti-spam do histórico:** 649 proposições críticas anteriores a 01/12 que não tinham sido enviadas foram marcadas como notificadas, sem data de envio (`sql/05_anti_spam_legado.sql`); 48 delas eram PL, PLP, PEC ou MPV e estavam na fila. Além disso, o n8n só envia PL, PLP, PEC e MPV e no máximo 10 por execução.
 
 ### 🧪 Teste com 10 antes de escalar
@@ -390,7 +392,7 @@ A projeção feita com 10 proposições (US$ 0,061) bate com o gasto real confir
 * **Erros pontuais de classificação**: em uma amostra de 60 projetos de lei, ~3 em cada 4 temas estavam corretos. Exemplos de erro: "reconhecimento de terreiros de matriz africana" caiu em Saúde Pública (a ementa fala em "promoção da saúde comunitária"). Próximo passo: reforçar as descrições dos temas (Educação e Trabalho aparecem pouco) e usar um limite mínimo de similaridade antes de marcar como crítico. Nas críticas, a similaridade vai de 0,26 a 0,74 (mediana 0,46). Na análise de 01/12, um limiar de 0,40 deixaria para revisão 17 dos 98 alertas possíveis na época, como o PL 5892/2026 (cigarros eletrônicos → Tecnologia e IA, 0,38), e manteria casos claros como o PL 5988/2026 (algoritmos de redes sociais, 0,53).
 * **Substitutivos sem ano**: a API traz `ano = 0` para substitutivos (com numeração própria), que aparecem como "1/0".
 * **Scripts SQL x banco real** *(resolvido)*: o banco tinha uma chave estrangeira em `fato_votacoes.id_proposicao` que o desenho não previa e as colunas `uri` e `atualizado_em` fora dos scripts. Em 04/12/2026 a FK derrubou a carga diária quando a Câmara votou uma proposição antiga (fora da janela extraída). O `sql/03_alinhar_ddl.sql` remove a FK e registra as colunas, e a Etapa 2 o aplica a cada execução.
-* **Atraso do agendamento no GitHub Actions**: o GitHub não garante o horário do cron. Em 04/12 a execução marcada para 04h começou às 12h28 ([print](./docs/github_actions_execucoes.png)); em 05/12 não tinha começado até as 08h45, quando o pipeline foi rodado à mão. Em 06/12, as duas execuções agendadas previstas para 03h23 e 05h23 começaram às 12h49 e 14h15, respectivamente, com durações de 14min19s e 13min47s (captura do histórico de Actions; horários de Brasília). Isso confirma que o minuto quebrado e o horário de reserva não impedem atrasos de várias horas. Os alertas das 06h não dependem disso (enviam o que já está na fila), mas proposições novas podem chegar ao Telegram um dia depois. Mitigação aplicada em 05/12: o cron saiu da hora cheia (03h23) e ganhou uma reserva às 05h23, antes dos alertas. Para maior pontualidade, o próximo passo é o n8n Cloud disparar o pipeline pela API do GitHub.
+* **Atraso do agendamento no GitHub Actions**: o GitHub não garante o horário do cron. Em 04/12 a execução marcada para 04h começou às 12h28, e em 05/12 não começou até as 08h45, quando o pipeline foi rodado à mão. A mitigação de 05/12 (cron às 03h23, fora da hora cheia, com reserva às 05h23) não resolveu: de 06 a 08/12 as execuções agendadas começaram entre 12h49 e 18h59 ([print](./docs/github_actions_execucoes.png)). Os alertas das 06h não dependem disso (enviam o que já está na fila), mas proposições novas chegaram ao Telegram um dia depois. Se o projeto for religado, o próximo passo é o n8n Cloud disparar o pipeline pela API do GitHub.
 * **n8n local**: o agendamento depende do computador ligado às 06h. Alternativa já disponível: GitHub Actions para o Python + n8n Cloud para os alertas (seção 5 de "Como Rodar").
 * **Ignore SSL Issues**: aceito para o projeto acadêmico; em produção, o certificado do Supabase deve ser configurado como confiável.
 * **Produto**: resumo semanal por e-mail com as 5 proposições mais relevantes e alertas por cliente (cada cliente escolhe seus temas).
