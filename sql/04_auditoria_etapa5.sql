@@ -2,13 +2,13 @@
 -- Bússola Pública — Auditoria de fechamento da Etapa 5 (somente leitura)
 --
 -- Só usa SELECT: pode ser executado com o usuário bussola_reader.
--- Resultado registrado em 05/12/2026, após o alerta das 06h e a carga manual das 08h47 (README, seção "Métricas & FinOps"):
---   5.1 -> 8.976 proposições (29/10 a 04/12 18h12), 2.290 votações, 170.038 despesas,
+-- Resultado final, registrado em 09/12/2026 após o último alerta (README, seção "Métricas & FinOps"):
+--   5.1 -> 9.559 proposições (29/10 a 08/12), 2.404 votações, 171.148 despesas,
 --          0 duplicatas e 0 órfãos nas chaves estrangeiras.
---   5.2 -> 0 proposições pendentes de classificação e 0 de resumo.
+--   5.2 -> 0 proposições pendentes de classificação e 0 de resumo (827 resumos).
 --   5.3 -> legado anterior a 01/12 marcado como notificado (sql/05);
---          60 alertas enviados em 6 execuções de 10 (3 testes de 30/11 a 02/12 e as
---          06h de 03, 04 e 05/12), nenhum repetido, 7 novos na fila.
+--          78 alertas enviados (3 testes de 30/11 a 02/12 e as 06h de 03 a 09/12),
+--          nenhum repetido, fila vazia. Agendamentos desligados em 09/12.
 -- Enviado de verdade = notificado_em preenchido; legado suprimido = notificado_em NULL.
 -- ============================================================================
 
